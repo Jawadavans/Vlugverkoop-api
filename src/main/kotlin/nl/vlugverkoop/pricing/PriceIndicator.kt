@@ -1,6 +1,5 @@
 package nl.vlugverkoop.pricing
 
-import nl.vlugverkoop.dto.PriceIndicationResponse
 import nl.vlugverkoop.model.Vehicle
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -28,7 +27,7 @@ class PriceIndicator<T : Vehicle>(private val rules: PricingRules<T>) {
      *
      * @param allVehicles every listing of the same type; [vehicle] itself may be in it.
      */
-    fun indicate(vehicle: T, allVehicles: List<T>): PriceIndicationResponse {
+    fun indicate(vehicle: T, allVehicles: List<T>): PriceIndication {
         // Step 1: find the comparable listings
         val comparables = allVehicles.filter { other ->
             other.id != vehicle.id &&
@@ -38,7 +37,7 @@ class PriceIndicator<T : Vehicle>(private val rules: PricingRules<T>) {
         val comparedWithIds = comparables.map { it.id }
 
         if (comparables.size < MIN_COMPARABLES) {
-            return PriceIndicationResponse(
+            return PriceIndication(
                 vehicleId = vehicle.id,
                 askingPrice = vehicle.price,
                 indicationPrice = null,
@@ -57,7 +56,7 @@ class PriceIndicator<T : Vehicle>(private val rules: PricingRules<T>) {
         // Step 4: the difference in percent decides the label
         val differencePercent = roundToOneDecimal((vehicle.price - indicationPrice) / indicationPrice * 100)
 
-        return PriceIndicationResponse(
+        return PriceIndication(
             vehicleId = vehicle.id,
             askingPrice = vehicle.price,
             indicationPrice = indicationPrice,

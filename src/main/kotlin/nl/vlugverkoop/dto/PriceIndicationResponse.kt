@@ -1,6 +1,7 @@
 package nl.vlugverkoop.dto
 
 import kotlinx.serialization.Serializable
+import nl.vlugverkoop.pricing.PriceIndication
 import nl.vlugverkoop.pricing.PriceLabel
 
 /**
@@ -23,4 +24,14 @@ data class PriceIndicationResponse(
     val differencePercent: Double?,
     val label: PriceLabel,
     val comparedWithIds: List<Int>
+)
+
+/** Converts a PriceIndication into a PriceIndicationResponse. */
+fun PriceIndication.toResponse(): PriceIndicationResponse = PriceIndicationResponse(
+    vehicleId = vehicleId,
+    askingPrice = askingPrice,
+    indicationPrice = indicationPrice,
+    differencePercent = differencePercent,
+    label = label,
+    comparedWithIds = comparedWithIds
 )

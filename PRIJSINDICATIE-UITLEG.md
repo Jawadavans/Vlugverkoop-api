@@ -157,6 +157,38 @@ De factor zou 1 − 0,32 − 0,267 = 0,413 worden. Dat is lager dan 0,5, dus de 
 
 ---
 
+## Beperkingen
+
+De prijsindicatie is een **schatting**. Dit zijn de zwakke punten. Goed om te noemen als iemand ernaar vraagt.
+
+### 1. Het merk telt niet mee
+
+De app kijkt alleen naar **bouwjaar**, **kilometers** en **klasse**. Niet naar het merk.
+
+*Voorbeeld:* scooter 4 is een **Peugeot** Kisbee. Die wordt vergeleken met een **Vespa**.
+Een Vespa is een duur merk dat zijn waarde goed houdt. Daardoor wordt de indicatie hoger.
+De Kisbee krijgt `GOOD_DEAL` (−34,2%). Maar dat komt **deels** doordat een Peugeot gewoon goedkoper is dan een Vespa.
+
+Daarom is in de demo **scooter 6** het hoofdvoorbeeld. Die wordt vergeleken met een duurder merk (Vespa) **én** een goedkoper merk (Peugeot). Dat middelt elkaar uit.
+
+### 2. Afschrijving is lineair
+
+Elk jaar telt **even zwaar**: altijd 8% (scooter) of 7% (auto, motor).
+In het echt verliest een voertuig in de **eerste jaren** veel meer waarde dan later.
+Hetzelfde geldt voor kilometers: elke 1.000 km telt even zwaar.
+De grens van 0,5 tot 1,5 zorgt er wel voor dat het nooit helemaal uit de hand loopt.
+
+### 3. Het label kijkt naar het afgeronde percentage
+
+Eerst wordt het percentage afgerond op **1 decimaal**. Daarna wordt het label gekozen.
+
+*Voorbeeld:* een verschil van 15,04% wordt **15,0%**. Dat is precies 15%, dus `FAIR`.
+Zonder afronden was het net boven de 15% geweest, en dus `TOO_EXPENSIVE`.
+Ook de indicatieprijs wordt eerst afgerond op hele euro's.
+Voordeel: het label past altijd bij het getal dat de gebruiker **ziet**.
+
+---
+
 ## Hoe zit de code in elkaar?
 
 Alles staat in het nieuwe package `nl.vlugverkoop.pricing`.
@@ -169,8 +201,34 @@ Alles staat in het nieuwe package `nl.vlugverkoop.pricing`.
 | `CarPricingRules.kt` | Regels voor auto's | Alle auto's, 7% / 0,5% |
 | `MotorcyclePricingRules.kt` | Regels voor motoren | Zelfde rijbewijs, 7% / 1% |
 | `PriceIndicator.kt` | De **rekenmachine** | De 4 stappen. Werkt met **elke** set regels |
-| `dto/PriceIndicationResponse.kt` | De **verpakking** | Wat er naar de app gaat |
+| `PriceIndication.kt` | De **uitslag** | Het resultaat van de rekenmachine. Weet niets van JSON of de app |
+| `dto/PriceIndicationResponse.kt` | De **verpakking** | Wat er naar de app gaat. `toResponse()` maakt van de uitslag een verpakking |
 | `routes/PriceIndicationRoutes.kt` | Het **loket** | De 3 nieuwe adressen |
+
+### Scheiding van lagen
+
+De rekenmachine geeft een `PriceIndication` terug, **geen** DTO.
+Het loket zet die om met `toResponse()`. Dat is precies hetzelfde als bij `Scooter.toResponse()`.
+
+Waarom? De rekenmachine hoort bij de **logica**. De DTO hoort bij de **app**.
+Verandert de app later van JSON-vorm? Dan hoef je alleen de DTO aan te passen. De rekenmachine blijft hetzelfde.
+
+### Eén hulpfunctie voor drie adressen
+
+De drie adressen doen precies hetzelfde: id lezen, voertuig zoeken, indicatie berekenen.
+Daarom staat dat **één keer** in de generieke hulpfunctie `priceIndicationRoute`. Elk adres geeft alleen mee wat verschilt:
+
+```kotlin
+priceIndicationRoute(
+    basePath = "/scooters",
+    notFoundMessage = SCOOTER_NOT_FOUND,
+    indicator = PriceIndicator(ScooterPricingRules()),
+    findById = scooters::getById,
+    findAll = scooters::getAll
+)
+```
+
+`scooters::getById` betekent: "geef deze functie van de repository mee, dan roept de hulpfunctie hem later aan."
 
 In `Routing.kt` is één ding veranderd: elke repository wordt nu **één keer** gemaakt en aan beide loketten gegeven.
 Zo telt een nieuwe advertentie meteen mee bij de prijsindicatie.
@@ -220,8 +278,8 @@ Goede volgorde voor een demo:
 
 | Verzoek | Wat je laat zien |
 |---|---|
-| `GET /scooters/4/price-indication` | `GOOD_DEAL` – het rekenvoorbeeld hierboven |
-| `GET /scooters/6/price-indication` | `FAIR` |
+| `GET /scooters/6/price-indication` | **Hoofdvoorbeeld:** `FAIR` (+1,1%). Eerlijk vergeleken met een duurder en een goedkoper merk |
+| `GET /scooters/4/price-indication` | `GOOD_DEAL` – het rekenvoorbeeld hierboven. Vertel er de beperking van het merk bij |
 | `GET /scooters/1/price-indication` | `TOO_EXPENSIVE` |
 | `GET /scooters/2/price-indication` | Alleen vergeleken met **25 km/u**-scooters (3 en 5) |
 | `GET /motorcycles/1/price-indication` | `NOT_ENOUGH_DATA` – maar 1 andere A2-motor |
@@ -239,7 +297,7 @@ Goede volgorde voor een demo:
 |---|---|
 | mediaan | Het middelste getal, of het gemiddelde van de twee middelste |
 | bouwjaar | 2 jaar nieuwer → +16%, 2 jaar ouder → −16% |
-| kilometers | 10.000 km meer → +30% bij scooters, maar maar +5% bij auto's |
+| kilometers | 10.000 km minder dan de rest → +30% bij scooters, maar maar +5% bij auto's |
 | grens 0,5 en 1,5 | De factor gaat nooit lager dan 0,5 of hoger dan 1,5 |
 | grens 15% | Precies 15% is `FAIR`, 15,1% is te duur of een goede koop |
 | te weinig data | `NOT_ENOUGH_DATA` bij 1 vergelijkbare advertentie; precies 5 jaar verschil telt nog mee |
@@ -248,4 +306,4 @@ Goede volgorde voor een demo:
 
 **`PriceIndicationRoutesTest`** – 3 integratietests, één per adres. Elk test **200**, **400** en **404**.
 
-Draai alle tests met: `./gradlew test`
+Draai alle tests met: `./gradlew test`. In totaal zijn het **34 tests**: 11 voor de prijsindicatie en 23 die er al waren.

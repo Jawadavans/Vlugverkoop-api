@@ -5,6 +5,8 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import nl.vlugverkoop.dto.ValidationErrorResponse
+import nl.vlugverkoop.dto.toResponse
+import nl.vlugverkoop.model.Vehicle
 import nl.vlugverkoop.pricing.CarPricingRules
 import nl.vlugverkoop.pricing.MotorcyclePricingRules
 import nl.vlugverkoop.pricing.PriceIndicator
@@ -18,7 +20,10 @@ private const val CAR_NOT_FOUND = "Car not found"
 private const val MOTORCYCLE_NOT_FOUND = "Motorcycle not found"
 
 /**
- * The price indication endpoints for scooters, cars and motorcycles.
+ * The price indication endpoints for scooters, cars and motorcycles:
+ * - GET /scooters/{id}/price-indication
+ * - GET /cars/{id}/price-indication
+ * - GET /motorcycles/{id}/price-indication
  *
  * Each endpoint uses the same [PriceIndicator] algorithm with the rules of its own
  * vehicle type. The repositories must be the same ones the other routes use, so new
@@ -33,55 +38,57 @@ fun Route.priceIndicationRoutes(
     cars: CarRepository,
     motorcycles: MotorcycleRepository
 ) {
-    val scooterIndicator = PriceIndicator(ScooterPricingRules())
-    val carIndicator = PriceIndicator(CarPricingRules())
-    val motorcycleIndicator = PriceIndicator(MotorcyclePricingRules())
+    priceIndicationRoute(
+        basePath = "/scooters",
+        notFoundMessage = SCOOTER_NOT_FOUND,
+        indicator = PriceIndicator(ScooterPricingRules()),
+        findById = scooters::getById,
+        findAll = scooters::getAll
+    )
+    priceIndicationRoute(
+        basePath = "/cars",
+        notFoundMessage = CAR_NOT_FOUND,
+        indicator = PriceIndicator(CarPricingRules()),
+        findById = cars::getById,
+        findAll = cars::getAll
+    )
+    priceIndicationRoute(
+        basePath = "/motorcycles",
+        notFoundMessage = MOTORCYCLE_NOT_FOUND,
+        indicator = PriceIndicator(MotorcyclePricingRules()),
+        findById = motorcycles::getById,
+        findAll = motorcycles::getAll
+    )
+}
 
-    // GET /scooters/{id}/price-indication → what this scooter is roughly worth
-    get("/scooters/{id}/price-indication") {
+/**
+ * Adds GET [basePath]/{id}/price-indication for one vehicle type.
+ *
+ * @param basePath the address of the vehicle type, e.g. "/scooters".
+ * @param notFoundMessage the error message when no vehicle has the id.
+ * @param indicator the price indicator with the rules of this vehicle type.
+ * @param findById looks up one vehicle, e.g. `scooters::getById`.
+ * @param findAll returns every vehicle of this type, e.g. `scooters::getAll`.
+ */
+private fun <T : Vehicle> Route.priceIndicationRoute(
+    basePath: String,
+    notFoundMessage: String,
+    indicator: PriceIndicator<T>,
+    findById: (Int) -> T?,
+    findAll: () -> List<T>
+) {
+    get("$basePath/{id}/price-indication") {
         val id = call.parameters["id"]?.toIntOrNull()
         if (id == null) {
             call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
             return@get
         }
 
-        val scooter = scooters.getById(id)
-        if (scooter == null) {
-            call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+        val vehicle = findById(id)
+        if (vehicle == null) {
+            call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(notFoundMessage)))
             return@get
         }
-        call.respond(scooterIndicator.indicate(scooter, scooters.getAll()))
-    }
-
-    // GET /cars/{id}/price-indication → what this car is roughly worth
-    get("/cars/{id}/price-indication") {
-        val id = call.parameters["id"]?.toIntOrNull()
-        if (id == null) {
-            call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-            return@get
-        }
-
-        val car = cars.getById(id)
-        if (car == null) {
-            call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
-            return@get
-        }
-        call.respond(carIndicator.indicate(car, cars.getAll()))
-    }
-
-    // GET /motorcycles/{id}/price-indication → what this motorcycle is roughly worth
-    get("/motorcycles/{id}/price-indication") {
-        val id = call.parameters["id"]?.toIntOrNull()
-        if (id == null) {
-            call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-            return@get
-        }
-
-        val motorcycle = motorcycles.getById(id)
-        if (motorcycle == null) {
-            call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(MOTORCYCLE_NOT_FOUND)))
-            return@get
-        }
-        call.respond(motorcycleIndicator.indicate(motorcycle, motorcycles.getAll()))
+        call.respond(indicator.indicate(vehicle, findAll()).toResponse())
     }
 }

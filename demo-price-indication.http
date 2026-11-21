@@ -3,11 +3,17 @@
 
 ### ---------- SCOOTERS ----------
 
-### Scooter 4 (Peugeot Kisbee, 45 km/h): GOOD_DEAL, indication 2661, compared with 1 and 6
-GET http://127.0.0.1:8080/scooters/4/price-indication
-
-### Scooter 6 (SYM Fiddle IV, 45 km/h): FAIR, indication 1874
+### MAIN EXAMPLE - Scooter 6 (SYM Fiddle IV, 45 km/h, 2021, 7,400 km, 1895 euro)
+### Compared with a more expensive brand (1, Vespa) and a cheaper one (4, Peugeot), so brand evens out.
+###   Vespa:   same year, 3,200 km more             -> factor 0.904 -> 2395.60
+###   Kisbee:  1 year older, 4,900 km more          -> factor 0.773 -> 1352.75
+###   Median:  (2395.60 + 1352.75) / 2 = 1874.18    -> indication 1874
+###   Asking price 1895 is 1.1% above it            -> FAIR
 GET http://127.0.0.1:8080/scooters/6/price-indication
+
+### Scooter 4 (Peugeot Kisbee, 45 km/h): GOOD_DEAL, indication 2661
+### Careful: partly because it is compared with a Vespa, a brand that keeps its value (see "Beperkingen")
+GET http://127.0.0.1:8080/scooters/4/price-indication
 
 ### Scooter 1 (Vespa Primavera, 45 km/h): TOO_EXPENSIVE, indication 1799
 GET http://127.0.0.1:8080/scooters/1/price-indication
