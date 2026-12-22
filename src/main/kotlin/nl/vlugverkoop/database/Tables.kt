@@ -135,5 +135,29 @@ object ListingPhotos : IntIdTable("listing_photos") {
     val createdAt = long("created_at")
 }
 
+/** A listing a user marked. One row per user and listing. */
+object Favorites : IntIdTable("favorites") {
+    val userId = reference("user_id", Users)
+    val listingId = reference("listing_id", Listings).index()
+
+    init {
+        uniqueIndex(userId, listingId)
+    }
+}
+
+/** The filters of a search a user keeps. Empty columns mean "no filter". */
+object SavedSearches : IntIdTable("saved_searches") {
+    val userId = reference("user_id", Users).index()
+    val type = enumerationByName("type", ENUM_LENGTH, VehicleType::class).nullable()
+    val minPrice = double("min_price").nullable()
+    val maxPrice = double("max_price").nullable()
+
+    // Not called "search", because that could become a reserved word
+    val searchText = varchar("search_text", NAME_LENGTH).nullable()
+    val maxDistanceKm = integer("max_distance_km").nullable()
+    val districtCode = reference("district_code", Districts.code).nullable()
+}
+
 /** Every table, for creating and dropping the schema. */
-val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos)
+val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos, Favorites,
+    SavedSearches)

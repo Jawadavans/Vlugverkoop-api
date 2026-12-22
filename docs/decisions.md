@@ -43,3 +43,16 @@ Choices made while building, with the reason. Choices that differ from the team'
 | A screen reloads each time it becomes active, the list also has a refresh button | Simple and enough | Polling or push messages |
 | Time left counts down from `secondsLeft` | The phone's clock may be wrong | Comparing `expiresAt` with the phone's clock |
 
+
+## Phase 6: photos, distance, favourites, saved searches
+
+| Choice | Why | Rejected |
+|---|---|---|
+| Photos are files in `photos.directory`, the database holds the names | The assignment asks for it | Bytes in the database, which would keep both in one place |
+| The server writes every photo again as JPEG | That drops all metadata, including the GPS position | Removing only the GPS tags |
+| Distance is measured to the centre of the district | With the exact spot, asking from three places gives away where someone lives | The exact spot, even rounded |
+| Listings carry the centre of their district | The map needs a point, and it says no more than the district name | A separate call per district |
+| The distance filter runs in Kotlin, after the database | A few lines that are easy to test; fine for the size of this project | The haversine formula in SQL |
+| Favourites and saved searches are on the server | The assignment says they belong to the account | Only on the phone |
+| A saved search holds a district, never the phone's position | Where someone is does not need to be stored | Storing coordinates |
+| At most 20 saved searches | Stops one account from filling the table | No maximum |

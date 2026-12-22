@@ -712,3 +712,87 @@ Authorization: Bearer {{token}}
 ### Daan's history still shows it, with the request REJECTED and the listing WITHDRAWN
 GET http://127.0.0.1:8080/me/reservations?role=buyer
 Authorization: Bearer {{daanToken}}
+
+### ---------- PHOTOS ----------
+
+### Sanne adds a photo to listing 7 (201). The file is in this repository
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{token}}
+Content-Type: image/png
+
+< ./docs/example-photo.png
+
+> {% client.global.set("photoId", response.body.photos[0]); %}
+
+### Anyone can see the photo of an available listing
+GET http://127.0.0.1:8080/photos/{{photoId}}
+
+### Daan cannot add a photo to a listing of Sanne (403)
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{daanToken}}
+Content-Type: image/png
+
+< ./docs/example-photo.png
+
+### Something that is not a picture is refused (415)
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{token}}
+Content-Type: image/jpeg
+
+this is not a photo
+
+### Sanne removes the photo (204)
+DELETE http://127.0.0.1:8080/listings/7/photos/{{photoId}}
+Authorization: Bearer {{token}}
+
+### ---------- DISTANCE ----------
+
+### The districts with their centre, to measure from
+GET http://127.0.0.1:8080/districts
+
+### Listings within 10 km of the centre of Breda, nearest first
+GET http://127.0.0.1:8080/listings?latitude=51.5890&longitude=4.7758&maxDistanceKm=10
+
+### Half a point is refused (400)
+GET http://127.0.0.1:8080/listings?latitude=51.5890
+
+### ---------- FAVOURITES ----------
+
+### Daan marks listing 7; doing it twice is fine (204)
+PUT http://127.0.0.1:8080/listings/7/favorite
+Authorization: Bearer {{daanToken}}
+
+### Daan's favourites
+GET http://127.0.0.1:8080/me/favorites
+Authorization: Bearer {{daanToken}}
+
+### Daan removes it again (204)
+DELETE http://127.0.0.1:8080/listings/7/favorite
+Authorization: Bearer {{daanToken}}
+
+### A listing that does not exist (404)
+PUT http://127.0.0.1:8080/listings/999/favorite
+Authorization: Bearer {{daanToken}}
+
+### ---------- SAVED SEARCHES ----------
+
+### Daan keeps a search (201)
+POST http://127.0.0.1:8080/me/searches
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "type": "SCOOTER", "maxPrice": 2000, "maxDistanceKm": 10, "districtCode": "WK075800" }
+
+> {% client.global.set("searchId", response.body.id); %}
+
+### Daan's saved searches
+GET http://127.0.0.1:8080/me/searches
+Authorization: Bearer {{daanToken}}
+
+### Sanne cannot remove it (404)
+DELETE http://127.0.0.1:8080/me/searches/{{searchId}}
+Authorization: Bearer {{token}}
+
+### Daan removes it (204)
+DELETE http://127.0.0.1:8080/me/searches/{{searchId}}
+Authorization: Bearer {{daanToken}}

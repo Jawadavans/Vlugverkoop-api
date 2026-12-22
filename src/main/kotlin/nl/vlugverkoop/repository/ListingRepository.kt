@@ -3,6 +3,7 @@ package nl.vlugverkoop.repository
 import java.time.Clock
 import nl.vlugverkoop.database.Cars
 import nl.vlugverkoop.database.Districts
+import nl.vlugverkoop.database.Favorites
 import nl.vlugverkoop.database.ListingPhotos
 import nl.vlugverkoop.database.Listings
 import nl.vlugverkoop.database.Motorcycles
@@ -175,6 +176,7 @@ class ListingRepository(private val database: Database, private val clock: Clock
             // Everything that points to the listing first, then the listing, then the vehicle
             files = ListingPhotos.selectAll().where { ListingPhotos.listingId eq id }.map { it[ListingPhotos.fileName] }
             ListingPhotos.deleteWhere { ListingPhotos.listingId eq id }
+            Favorites.deleteWhere { Favorites.listingId eq id }
             Listings.deleteWhere { Listings.id eq id }
             deleteVehicle(vehicleId)
         } else {

@@ -30,11 +30,13 @@ data class ListingResponse(
     val seller: SellerResponse,
     val district: DistrictResponse,
     val vehicle: VehicleResponse,
-    val photos: List<Int>
+    val photos: List<Int>,
+    /** From the point you gave to the centre of the district; null when you gave none. */
+    val distanceKm: Double? = null
 )
 
 /** Converts a Listing into a ListingResponse. */
-fun Listing.toResponse(): ListingResponse = ListingResponse(
+fun Listing.toResponse(distanceKm: Double? = null): ListingResponse = ListingResponse(
     id = id,
     status = status,
     version = version,
@@ -42,5 +44,6 @@ fun Listing.toResponse(): ListingResponse = ListingResponse(
     seller = SellerResponse(seller.id, seller.displayName),
     district = DistrictResponse(district.name, district.city, district.centerLatitude, district.centerLongitude),
     vehicle = vehicle.toVehicleResponse(),
-    photos = photoIds
+    photos = photoIds,
+    distanceKm = distanceKm
 )

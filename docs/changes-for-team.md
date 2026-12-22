@@ -125,3 +125,17 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
 - Starten: zie de README. Op de emulator vraagt de debugversie één keer toegang tot het lokale
   netwerk; zonder die toestemming kan de app de server op je computer niet bereiken.
 
+
+## Fase 6 (server): foto's, afstand, favorieten, zoekopdrachten
+
+- Nieuw: `POST` en `DELETE /listings/{id}/photos`, `GET /photos/{id}`. Foto's staan als bestand in
+  `data/photos/`, de namen in de database. De server slaat elke foto opnieuw op als JPEG, zonder
+  GPS-gegevens of andere metadata.
+- Een advertentie heeft nu `photos` (nummers), en bij de wijk het midden (`centerLatitude`,
+  `centerLongitude`). De exacte plek van een voertuig gaat nog steeds nooit mee.
+- `GET /listings` kan filteren op afstand: `latitude`, `longitude` en `maxDistanceKm`. De afstand
+  wordt vanaf het midden van de wijk gemeten.
+- Nieuw: `PUT`/`DELETE /listings/{id}/favorite`, `GET /me/favorites`, `GET`/`POST /me/searches`,
+  `DELETE /me/searches/{id}`.
+- `GET /districts` geeft nu ook het midden van elke wijk.
+- Alleen nieuwe tabellen; bestaande tabellen zijn niet veranderd. Jullie voertuigroutes ook niet.

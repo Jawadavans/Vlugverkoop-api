@@ -7,6 +7,9 @@ import nl.vlugverkoop.location.LocationResolver
 import nl.vlugverkoop.pdok.PdokClient
 import nl.vlugverkoop.photo.PhotoStorage
 import nl.vlugverkoop.repository.PhotoRepository
+import nl.vlugverkoop.repository.FavoriteRepository
+import nl.vlugverkoop.repository.SavedSearchRepository
+import nl.vlugverkoop.routes.accountExtraRoutes
 import nl.vlugverkoop.routes.photoRoutes
 import java.nio.file.Path
 import nl.vlugverkoop.rdw.RdwClient
@@ -111,6 +114,9 @@ fun Application.configureRoutes(
         listingRoutes(listings, districts, reservations)
         listingChangeRoutes(listings, LocationResolver(districts, pdokClient), photoStorage)
         photoRoutes(listings, PhotoRepository(database, clock), photoStorage, reservations)
+        accountExtraRoutes(
+            listings, reservations, FavoriteRepository(database), SavedSearchRepository(database), districts
+        )
         reservationRoutes(reservationService, reservations, clock)
     }
 }

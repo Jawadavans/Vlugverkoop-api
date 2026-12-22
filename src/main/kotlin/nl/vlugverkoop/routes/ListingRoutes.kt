@@ -8,7 +8,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import nl.vlugverkoop.dto.ValidationErrorResponse
 import nl.vlugverkoop.dto.toResponse
+import nl.vlugverkoop.location.distanceKm
 import nl.vlugverkoop.model.Listing
+import kotlin.math.round
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.VehicleType
 import nl.vlugverkoop.repository.DistrictRepository
@@ -51,12 +53,18 @@ fun Route.listingRoutes(
 
         // GET /listings → the available listings, optionally filtered
         // Example: /listings?type=SCOOTER&minPrice=1000&maxPrice=2000&search=vespa
+        // With latitude and longitude, listings get a distance and the nearest come first;
+        // maxDistanceKm then leaves out what is further away
         get {
             val query = call.request.queryParameters
             val errors = mutableListOf<String>()
             val type = query.enumOrError<VehicleType>("type", errors)
             val minPrice = query.doubleOrError("minPrice", errors)
             val maxPrice = query.doubleOrError("maxPrice", errors)
+            val latitude = query.doubleOrError("latitude", errors)
+            val longitude = query.doubleOrError("longitude", errors)
+            val maxDistance = query.doubleOrError("maxDistanceKm", errors)
+            errors.addAll(originErrors(latitude, longitude, maxDistance))
 
             if (errors.isNotEmpty()) {
                 call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
@@ -64,7 +72,17 @@ fun Route.listingRoutes(
             }
 
             val listings = repository.findAvailable(type, minPrice, maxPrice, query["search"])
-            call.respond(listings.map { it.toResponse() })
+            if (latitude == null || longitude == null) {
+                call.respond(listings.map { it.toResponse() })
+                return@get
+            }
+            // To the centre of the district, never to the vehicle: otherwise asking from three
+            // places would give away where the seller lives
+            val nearest = listings
+                .map { it to distanceKm(latitude, longitude, it.district.centerLatitude, it.district.centerLongitude) }
+                .filter { (_, distance) -> maxDistance == null || distance <= maxDistance }
+                .sortedBy { (_, distance) -> distance }
+            call.respond(nearest.map { (listing, distance) -> listing.toResponse(round(distance * 10) / 10) })
         }
 
         // GET /listings/{id} → one listing. Logging in is optional: it only matters for a withdrawn one.
@@ -89,6 +107,25 @@ fun Route.listingRoutes(
             }
         }
     }
+}
+
+/** The point to measure from: both numbers or neither, and only then a maximum distance. */
+private fun originErrors(latitude: Double?, longitude: Double?, maxDistance: Double?): List<String> {
+    val errors = mutableListOf<String>()
+    if ((latitude == null) != (longitude == null)) {
+        errors.add("latitude and longitude must be sent together")
+    }
+    // "NaN" and "Infinity" are read as numbers, and pass a range check written the other way round
+    if ((latitude != null && !(latitude >= -90 && latitude <= 90)) ||
+        (longitude != null && !(longitude >= -180 && longitude <= 180))
+    ) {
+        errors.add("latitude or longitude is out of range")
+    }
+    if (maxDistance != null) {
+        if (latitude == null || longitude == null) errors.add("maxDistanceKm needs latitude and longitude")
+        if (!(maxDistance > 0 && maxDistance.isFinite())) errors.add("maxDistanceKm must be above 0")
+    }
+    return errors
 }
 
 /** A withdrawn listing does not exist for others. */
