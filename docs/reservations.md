@@ -23,6 +23,10 @@ The four actions send `{"version": n}`: the version the user was looking at.
 | 404 | no such listing or reservation, or the reservation is not yours |
 | 409 | not available, already asked, expired, impossible in this state, changed in the meantime, or two people at exactly the same moment |
 
+A refusal that a status code alone does not explain also carries a `code`: `NOT_AVAILABLE`,
+`ALREADY_REQUESTED`, `EXPIRED`, `CHANGED`, `INVALID_STATE`, `BUSY`, `OWN_LISTING` or `WRONG_ROLE`. The app
+shows its own Dutch or English text for it.
+
 The answer of a reservation holds `status`, `version`, `price`, `expiresAt`, `secondsLeft`, `yourRole` and
 `actions`. `actions` is computed from the State pattern, so the app shows exactly the buttons the server
 will accept.
@@ -172,8 +176,8 @@ Checked by removing one layer and running all tests:
 | the version in the `WHERE` | `an action with an old version is refused`, `of cancelling and accepting at the same moment exactly one succeeds` (both got 200) |
 | the row lock | `a request during accepting never stays open on a reserved listing`, `deleting during a request never leaves an open reservation`, `waiting too long for a lock gives 409` |
 
-`of two accepts over two database connections exactly one succeeds` stays green without the version: there
-the listing status and the unique index also protect.
+`of two accepts over two database connections exactly one succeeds` stays green without the version: the
+second accept waits for the lock, reads its reservation again, finds `REJECTED`, and the state refuses.
 
 The version is needed even with the lock. After the seller accepts, a cancel by the buyer is a *valid* step
 (`ACCEPTED` to `CANCELLED`); only the version shows that the buyer had not seen the accept.
@@ -201,7 +205,8 @@ An expired reservation is saved **and** answered with 409. An exception inside t
 the saving back, so `perform` returns a value from the transaction and throws after the commit. A new buyer
 also succeeds when the task has not run yet, because asking expires old reservations first.
 
-Each transaction takes one moment from the clock and uses it for every rule, so nothing expires halfway.
+Each transaction takes one moment from the clock, **after** it has the lock, and uses it for every rule. So
+nothing expires halfway, and an accept that had to wait until after the deadline is refused.
 Times are stored as milliseconds since 1970, so time zones and summer time cannot move a deadline. Tests use
 a clock they move themselves.
 

@@ -10,6 +10,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import nl.vlugverkoop.dto.CreateListingRequest
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.ListingConflictResponse
 import nl.vlugverkoop.dto.UpdateListingRequest
 import nl.vlugverkoop.dto.ValidationErrorResponse
@@ -98,11 +99,12 @@ fun Route.listingChangeRoutes(repository: ListingRepository, locations: Location
                     return@put
                 }
                 if (!changed) {
-                    val reason =
-                        if (current.status == ListingStatus.AVAILABLE) CHANGED_MEANWHILE else NOT_AVAILABLE
+                    val (reason, code) =
+                        if (current.status == ListingStatus.AVAILABLE) CHANGED_MEANWHILE to ErrorCode.CHANGED
+                        else NOT_AVAILABLE to ErrorCode.NOT_AVAILABLE
                     call.respond(
                         HttpStatusCode.Conflict,
-                        ListingConflictResponse(listOf(reason), current.toResponse())
+                        ListingConflictResponse(listOf(reason), current.toResponse(), code)
                     )
                     return@put
                 }
@@ -121,7 +123,8 @@ fun Route.listingChangeRoutes(repository: ListingRepository, locations: Location
                         HttpStatusCode.Conflict,
                         ListingConflictResponse(
                             listOf(CANNOT_REMOVE),
-                            checkNotNull(repository.getById(listing.id)).toResponse()
+                            checkNotNull(repository.getById(listing.id)).toResponse(),
+                            ErrorCode.NOT_AVAILABLE
                         )
                     )
                 }

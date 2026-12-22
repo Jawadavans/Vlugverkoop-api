@@ -3,15 +3,26 @@ package nl.vlugverkoop
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import nl.vlugverkoop.database.connectDatabase
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.ReservationStatus
+import nl.vlugverkoop.reservation.ReservationService
+import nl.vlugverkoop.reservation.startExpiryTask
+import nl.vlugverkoop.security.PasswordHasher
 import java.nio.file.Files
+import java.sql.DriverManager
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,11 +53,57 @@ class ReservationExpiryRoutesTest {
 
                 assertEquals(HttpStatusCode.Conflict, response.status)
                 assertEquals(listOf("the reservation has expired"), response.errors())
+                assertEquals(ErrorCode.EXPIRED, response.code())
                 // The 409 did not undo saving that it expired
                 assertEquals(ReservationStatus.EXPIRED, storedStatus(database, late.id))
                 assertEquals(ListingStatus.AVAILABLE, storedListingStatus(database, listingId))
             }
         }
+    }
+
+    @Test
+    fun `an accept that waits for a lock past the deadline is too late`() {
+        val url = newTestDatabaseUrl() + ";LOCK_TIMEOUT=5000"
+        val clock = MutableClock()
+        testApplication {
+            configureClockApp(clock, url)
+            val people = people()
+            val database = openDatabase(url)
+            val made = people.daan.reserve(1)
+            clock.advance(TWO_DAYS - ONE_MILLI)
+
+            coroutineScope {
+                DriverManager.getConnection(url).use { other ->
+                    other.autoCommit = false
+                    other.createStatement().execute("SELECT * FROM listings WHERE id = 1 FOR UPDATE")
+
+                    // Sent in time, but it has to wait for the lock
+                    val accept = async(Dispatchers.Default) { people.sanne.act("accept", made.id, 0) }
+                    delay(500)
+                    clock.advance(ONE_MILLI)
+                    other.rollback()
+
+                    assertEquals(listOf("the reservation has expired"), accept.await().errors())
+                }
+            }
+            assertEquals(ReservationStatus.EXPIRED, storedStatus(database, made.id))
+            assertEquals(ListingStatus.AVAILABLE, storedListingStatus(database, 1))
+        }
+    }
+
+    @Test
+    fun `the background task stops with the server`() {
+        var task: Job? = null
+        testApplication {
+            environment { config = testSettings(newTestDatabaseUrl()) }
+            application {
+                val database = connectDatabase(newTestDatabaseUrl(), reset = false, passwords = PasswordHasher(4))
+                task = startExpiryTask(ReservationService(database, MutableClock()), 10.milliseconds)
+            }
+            startApplication()
+            assertTrue(checkNotNull(task).isActive)
+        }
+        assertTrue(checkNotNull(task).isCancelled)
     }
 
     @Test

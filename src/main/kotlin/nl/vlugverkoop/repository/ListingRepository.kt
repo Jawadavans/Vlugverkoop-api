@@ -142,7 +142,8 @@ class ListingRepository(private val database: Database, private val clock: Clock
         maxAttempts = TRANSACTION_ATTEMPTS
         // The same lock as for reservations: no request can come in between
         val locked = lockListing(id) ?: return@query RemoveResult.NOT_FOUND
-        val listing = expireDueReservations(locked, clock)
+        // One moment, read after the lock, for every reservation of this listing
+        val listing = expireDueReservations(locked, Clock.fixed(clock.instant(), clock.zone))
         if (listing.status != ListingStatus.AVAILABLE) {
             return@query RemoveResult.NOT_AVAILABLE
         }

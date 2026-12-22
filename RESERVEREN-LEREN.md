@@ -105,10 +105,15 @@ Gaat er ergens iets mis, dan wordt **alles** teruggedraaid: het is één transac
 Het voorbeeld dat je moet kunnen vertellen: de verkoper accepteert, en tegelijk annuleert de koper.
 Dankzij de vergrendeling gaan ze na elkaar. Stel dat accepteren eerst is. Dan mag annuleren volgens de
 statussen nog steeds (`ACCEPTED` → `CANCELLED`). **Alleen de versie** laat zien dat de koper de acceptatie
-niet gezien had. Haal je de versiecontrole weg, dan krijgen allebei 200; dat heb ik uitgeprobeerd.
+niet gezien had.
 
-Haal je de vergrendeling weg, dan ontstaat er soms een open aanvraag op een gereserveerde of verdwenen
-advertentie; ook dat heb ik uitgeprobeerd.
+Claude heeft dit tijdens het bouwen getest door elke bescherming even weg te halen. Doe het zelf ook,
+dan kun je erover vertellen (zet de regel daarna terug):
+
+| Haal weg uit `database/ReservationStorage.kt` | Draai | Wat je ziet |
+|---|---|---|
+| `(Reservations.version eq expectedVersion) and` | `./gradlew test --tests "nl.vlugverkoop.ReservationConflictTest"` | accepteren en annuleren krijgen allebei 200 |
+| `.forUpdate()` | dezelfde test | soms een open aanvraag op een gereserveerde of verdwenen advertentie |
 
 ## Stap 5: verlopen
 

@@ -10,6 +10,7 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.serialization.json.Json
 import nl.vlugverkoop.database.Listings
 import nl.vlugverkoop.database.findReservation
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.ListingResponse
 import nl.vlugverkoop.dto.ReservationResponse
 import nl.vlugverkoop.dto.ValidationErrorResponse
@@ -40,6 +41,8 @@ suspend fun HttpResponse.reservation(): ReservationResponse = Json.decodeFromStr
 
 suspend fun HttpResponse.errors(): List<String> =
     Json.decodeFromString<ValidationErrorResponse>(bodyAsText()).errors
+
+suspend fun HttpResponse.code(): ErrorCode? = Json.decodeFromString<ValidationErrorResponse>(bodyAsText()).code
 
 /** Asks for a listing and expects it to work. */
 suspend fun HttpClient.reserve(listingId: Int): ReservationResponse {

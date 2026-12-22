@@ -7,4 +7,8 @@ import kotlinx.serialization.Serializable
  * the new data.
  */
 @Serializable
-data class ListingConflictResponse(val errors: List<String>, val listing: ListingResponse)
+data class ListingConflictResponse(
+    val errors: List<String>,
+    val listing: ListingResponse,
+    val code: ErrorCode
+)

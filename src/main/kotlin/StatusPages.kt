@@ -4,6 +4,7 @@ import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.response.*
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.ValidationErrorResponse
 import nl.vlugverkoop.model.DistrictNotFoundException
 import nl.vlugverkoop.model.DuplicateRequestException
@@ -42,16 +43,30 @@ fun Application.configureStatusPages() {
         }
         exception<ReservationNotFoundException> { call, cause -> call.refuse(HttpStatusCode.NotFound, cause) }
         exception<ListingNotFoundException> { call, cause -> call.refuse(HttpStatusCode.NotFound, cause) }
-        exception<OwnListingException> { call, cause -> call.refuse(HttpStatusCode.Forbidden, cause) }
-        exception<WrongRoleException> { call, cause -> call.refuse(HttpStatusCode.Forbidden, cause) }
-        exception<InvalidTransitionException> { call, cause -> call.refuse(HttpStatusCode.Conflict, cause) }
-        exception<ReservationExpiredException> { call, cause -> call.refuse(HttpStatusCode.Conflict, cause) }
-        exception<ReservationChangedException> { call, cause -> call.refuse(HttpStatusCode.Conflict, cause) }
-        exception<ListingNotAvailableException> { call, cause -> call.refuse(HttpStatusCode.Conflict, cause) }
-        exception<DuplicateRequestException> { call, cause -> call.refuse(HttpStatusCode.Conflict, cause) }
+        exception<OwnListingException> { call, cause ->
+            call.refuse(HttpStatusCode.Forbidden, cause, ErrorCode.OWN_LISTING)
+        }
+        exception<WrongRoleException> { call, cause ->
+            call.refuse(HttpStatusCode.Forbidden, cause, ErrorCode.WRONG_ROLE)
+        }
+        exception<InvalidTransitionException> { call, cause ->
+            call.refuse(HttpStatusCode.Conflict, cause, ErrorCode.INVALID_STATE)
+        }
+        exception<ReservationExpiredException> { call, cause ->
+            call.refuse(HttpStatusCode.Conflict, cause, ErrorCode.EXPIRED)
+        }
+        exception<ReservationChangedException> { call, cause ->
+            call.refuse(HttpStatusCode.Conflict, cause, ErrorCode.CHANGED)
+        }
+        exception<ListingNotAvailableException> { call, cause ->
+            call.refuse(HttpStatusCode.Conflict, cause, ErrorCode.NOT_AVAILABLE)
+        }
+        exception<DuplicateRequestException> { call, cause ->
+            call.refuse(HttpStatusCode.Conflict, cause, ErrorCode.ALREADY_REQUESTED)
+        }
         exception<ExposedSQLException> { call, cause ->
             if (cause.sqlState in CONCURRENCY_STATES) {
-                call.respond(HttpStatusCode.Conflict, ValidationErrorResponse(listOf(TRY_AGAIN)))
+                call.respond(HttpStatusCode.Conflict, ValidationErrorResponse(listOf(TRY_AGAIN), ErrorCode.BUSY))
                 return@exception
             }
             // Not the message: it holds the SQL with its values, such as a password hash or coordinates
@@ -72,6 +87,10 @@ fun Application.configureStatusPages() {
     }
 }
 
-private suspend fun ApplicationCall.refuse(status: HttpStatusCode, cause: RuntimeException) {
-    respond(status, ValidationErrorResponse(listOf(cause.message.orEmpty())))
+private suspend fun ApplicationCall.refuse(
+    status: HttpStatusCode,
+    cause: RuntimeException,
+    code: ErrorCode? = null
+) {
+    respond(status, ValidationErrorResponse(listOf(cause.message.orEmpty()), code))
 }

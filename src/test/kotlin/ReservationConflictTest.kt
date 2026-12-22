@@ -20,6 +20,7 @@ import nl.vlugverkoop.database.Reservations
 import nl.vlugverkoop.database.connectDatabase
 import nl.vlugverkoop.database.findReservation
 import nl.vlugverkoop.database.findReservationsOfListing
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.ListingResponse
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.ReservationAction
@@ -272,6 +273,7 @@ class ReservationConflictTest {
                 val response = daan.post("/listings/1/reservations")
 
                 assertEquals(HttpStatusCode.Conflict, response.status)
+                assertEquals(ErrorCode.BUSY, response.code())
                 assertEquals(
                     listOf("someone else was changing this at the same moment, try again"),
                     response.errors()

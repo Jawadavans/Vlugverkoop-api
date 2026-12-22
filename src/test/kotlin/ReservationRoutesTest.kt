@@ -10,6 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.ReservationAction
 import nl.vlugverkoop.model.ReservationStatus
@@ -73,6 +74,7 @@ class ReservationRoutesTest {
         val own = people.sanne.post("/listings/1/reservations")
         assertEquals(HttpStatusCode.Forbidden, own.status)
         assertEquals(listOf("you cannot reserve your own listing"), own.errors())
+        assertEquals(ErrorCode.OWN_LISTING, own.code())
 
         assertEquals(HttpStatusCode.NotFound, people.daan.post("/listings/99/reservations").status)
         assertEquals(HttpStatusCode.BadRequest, people.daan.post("/listings/abc/reservations").status)
@@ -81,6 +83,7 @@ class ReservationRoutesTest {
         val second = people.daan.post("/listings/1/reservations")
         assertEquals(HttpStatusCode.Conflict, second.status)
         assertEquals(listOf("you already have an open request for this listing"), second.errors())
+        assertEquals(ErrorCode.ALREADY_REQUESTED, second.code())
 
         assertEquals(HttpStatusCode.BadRequest, people.daan.get("/me/reservations").status)
         assertEquals(HttpStatusCode.BadRequest, people.daan.get("/me/reservations?role=thief").status)
@@ -94,6 +97,7 @@ class ReservationRoutesTest {
         val reserved = people.daan.post("/listings/4/reservations")
         assertEquals(HttpStatusCode.Conflict, reserved.status)
         assertEquals(listOf("this listing is not available"), reserved.errors())
+        assertEquals(ErrorCode.NOT_AVAILABLE, reserved.code())
     }
 
     @Test
@@ -164,12 +168,14 @@ class ReservationRoutesTest {
         val buyerAccepts = people.daan.act("accept", made.id, 0)
         assertEquals(HttpStatusCode.Forbidden, buyerAccepts.status)
         assertEquals(listOf("the buyer cannot accept this reservation"), buyerAccepts.errors())
+        assertEquals(ErrorCode.WRONG_ROLE, buyerAccepts.code())
         assertEquals(HttpStatusCode.Forbidden, people.daan.act("reject", made.id, 0).status)
         assertEquals(HttpStatusCode.Forbidden, people.sanne.act("cancel", made.id, 0).status)
 
         val tooEarly = people.sanne.act("complete", made.id, 0)
         assertEquals(HttpStatusCode.Conflict, tooEarly.status)
         assertEquals(listOf("cannot complete a reservation that is REQUESTED"), tooEarly.errors())
+        assertEquals(ErrorCode.INVALID_STATE, tooEarly.code())
 
         assertEquals(ReservationStatus.REJECTED, people.sanne.act("reject", made.id, 0).reservation().status)
         assertEquals(HttpStatusCode.Conflict, people.daan.act("cancel", made.id, 1).status)
@@ -188,6 +194,7 @@ class ReservationRoutesTest {
 
         assertEquals(HttpStatusCode.Conflict, stale.status)
         assertEquals(listOf(CHANGED), stale.errors())
+        assertEquals(ErrorCode.CHANGED, stale.code())
         assertEquals(ReservationStatus.ACCEPTED, people.daan.getReservation(made.id).status)
         assertEquals(ListingStatus.RESERVED, client.listingStatus(1))
         // After looking again it works

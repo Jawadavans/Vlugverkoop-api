@@ -53,8 +53,9 @@ private val log = LoggerFactory.getLogger(ReservationService::class.java)
 class ReservationService(private val database: Database, private val clock: Clock) {
 
     /** A buyer asks for the vehicle. Returns the id of the new reservation. */
-    suspend fun request(listingId: Int, buyerId: Int): Int = inTransaction { now ->
+    suspend fun request(listingId: Int, buyerId: Int): Int = inTransaction {
         val listing = lockListing(listingId) ?: throw ListingNotFoundException()
+        val now = momentNow()
         if (listing.sellerId == buyerId) throw OwnListingException()
         if (listing.status == ListingStatus.WITHDRAWN) throw ListingNotFoundException()
 
@@ -77,10 +78,11 @@ class ReservationService(private val database: Database, private val clock: Cloc
      */
     suspend fun perform(action: ReservationAction, reservationId: Int, userId: Int, expectedVersion: Int) {
         // True means: it had expired. That is saved, so it must not be an exception in the transaction
-        val expired = inTransaction { now ->
+        val expired = inTransaction {
             // Only to know which listing to lock
             val listingId = findReservation(reservationId)?.listingId ?: throw ReservationNotFoundException()
             val listing = lockListing(listingId) ?: throw ReservationNotFoundException()
+            val now = momentNow()
             val before = findReservation(reservationId) ?: throw ReservationNotFoundException()
             val role = when (userId) {
                 before.buyerId -> Role.BUYER
@@ -108,8 +110,8 @@ class ReservationService(private val database: Database, private val clock: Cloc
     }
 
     /** Sets everything of one listing that has passed its deadline to EXPIRED. */
-    suspend fun expireDue(listingId: Int) = inTransaction { now ->
-        lockListing(listingId)?.let { expireDueReservations(it, now) }
+    suspend fun expireDue(listingId: Int) = inTransaction {
+        lockListing(listingId)?.let { expireDueReservations(it, momentNow()) }
         Unit
     }
 
@@ -156,11 +158,14 @@ class ReservationService(private val database: Database, private val clock: Cloc
         Vehicles.select(Vehicles.price).where { Vehicles.id eq listing.vehicleId }.single()[Vehicles.price]
 
     /**
-     * One transaction with one moment in time: every rule inside it sees the same "now", so a
-     * reservation cannot expire halfway.
+     * One moment in time for one transaction: every rule inside it sees the same "now", so a
+     * reservation cannot expire halfway. Call it after [lockListing]: waiting for the lock can
+     * take a while, and what counts is the moment the action really happens.
      */
-    private suspend fun <T> inTransaction(block: JdbcTransaction.(now: Clock) -> T): T = database.query {
+    private fun momentNow(): Clock = Clock.fixed(clock.instant(), ZoneOffset.UTC)
+
+    private suspend fun <T> inTransaction(block: JdbcTransaction.() -> T): T = database.query {
         maxAttempts = TRANSACTION_ATTEMPTS
-        block(Clock.fixed(clock.instant(), ZoneOffset.UTC))
+        block()
     }
 }

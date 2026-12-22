@@ -8,7 +8,7 @@ Read this first when you pick up the work. Updated with every finished step.
 |---|---|---|
 | 0-2 | Research, database and listings, accounts | done |
 | 3A | Reservation states (State pattern) and cancelling | done |
-| 3B | Reservations: database, routes, conflicts (120 backend tests) | done |
+| 3B | Reservations: database, routes, conflicts (122 backend tests) | done |
 | 4 | Android app: login, register, list, detail, create, edit, delete | **next** |
 | 5 | Reservations and history in the app | to do |
 | 6 | Photos, map, distance filter, favourites, saved searches | to do |
