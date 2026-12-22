@@ -630,3 +630,85 @@ Authorization: Bearer {{token}}
 
 ### The deleted listing is gone (404)
 GET http://127.0.0.1:8080/listings/{{listingId}}
+
+### ---------- RESERVATIONS ----------
+### Listing 1 and 4 belong to Sanne; Daan is the buyer. Run this part on fresh demo data.
+
+### Daan asks to reserve listing 1 (201); its id is saved as {{reservationId}}
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("reservationId", response.body.id); %}
+
+### Asking again while the first request is open (409)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+### You cannot reserve your own listing (403)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{token}}
+
+### The buyer cannot accept (403)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/accept
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Sanne sees the requests for her listings, with the actions she can take
+GET http://127.0.0.1:8080/me/reservations?role=seller
+Authorization: Bearer {{token}}
+
+### Sanne accepts (200): listing 1 is now RESERVED
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/accept
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Daan cancels with the version from before the accept (409: changed in the meantime)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Asking for a reserved listing (409)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+### A reserved listing cannot be deleted (409)
+DELETE http://127.0.0.1:8080/listings/1
+Authorization: Bearer {{token}}
+
+### Sanne completes the sale (200): listing 1 is now SOLD
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "version": 1 }
+
+### A finished reservation cannot be cancelled (409)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 2 }
+
+### One reservation: only the buyer and the seller can see it
+GET http://127.0.0.1:8080/reservations/{{reservationId}}
+Authorization: Bearer {{daanToken}}
+
+### Daan asks for listing 4 (201)
+POST http://127.0.0.1:8080/listings/4/reservations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("secondReservationId", response.body.id); %}
+
+### Sanne deletes listing 4: it has a reservation, so it is only withdrawn (204)
+DELETE http://127.0.0.1:8080/listings/4
+Authorization: Bearer {{token}}
+
+### Daan's history still shows it, with the request REJECTED and the listing WITHDRAWN
+GET http://127.0.0.1:8080/me/reservations?role=buyer
+Authorization: Bearer {{daanToken}}

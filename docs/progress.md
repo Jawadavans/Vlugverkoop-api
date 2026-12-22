@@ -8,8 +8,8 @@ Read this first when you pick up the work. Updated with every finished step.
 |---|---|---|
 | 0-2 | Research, database and listings, accounts | done |
 | 3A | Reservation states (State pattern) and cancelling | done |
-| 3B | Reservations: database, routes, conflicts | **next** |
-| 4 | Android app: login, register, list, detail, create, edit, delete | to do |
+| 3B | Reservations: database, routes, conflicts (120 backend tests) | done |
+| 4 | Android app: login, register, list, detail, create, edit, delete | **next** |
 | 5 | Reservations and history in the app | to do |
 | 6 | Photos, map, distance filter, favourites, saved searches | to do |
 | 7 | Reviews and reporting | to do |
@@ -22,6 +22,12 @@ Read this first when you pick up the work. Updated with every finished step.
 git checkout feature/vlugverkoop-app
 ./gradlew test          # backend; must be green before the next phase
 ```
+
+## Android build (tried out 2026-12-22)
+
+AGP 9.5.3, Gradle 9.9.4, Kotlin 2.5.0, KSP 2.3.16, compileSdk 37.1, targetSdk 37, minSdk 26.
+Emulator: `~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0 -no-window`.
+An app with targetSdk 37 needs `ACCESS_LOCAL_NETWORK` to reach `10.0.2.2` (without it: time-out).
 
 ## Rules (from the owner, 2026-12-22)
 

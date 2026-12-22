@@ -47,5 +47,6 @@ http://127.0.0.1:8080/openapi. `requests.http` and `demo-price-indication.http` 
 
 - [Database design](docs/database.md)
 - [Accounts, permissions and `version`](docs/authentication.md)
+- [Reservations, locking and expiry](docs/reservations.md)
 - [Changes to shared code, in Dutch](docs/changes-for-team.md)
 - [Deviations from the plan](docs/deviations-from-plan.md)

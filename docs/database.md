@@ -20,7 +20,7 @@ The function is `suspend`: the request pauses until the database is done. A thre
 
 **No connection pool.** H2 runs inside the server process, so opening a connection is cheap.
 
-## Tables (phase 1 and 2)
+## Tables for accounts and listings
 
 ```mermaid
 erDiagram
@@ -40,7 +40,7 @@ erDiagram
     listings { int id PK  int seller_id FK  int vehicle_id FK  string district_code FK  double latitude  double longitude  string status  int version }
 ```
 
-The other tables are added in the phase that needs them.
+The other tables are described with their feature: [reservations](reservations.md).
 
 ## From inheritance to tables
 

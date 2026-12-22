@@ -23,3 +23,4 @@ agreed that Abram builds the whole app.
 | Old vehicle routes open to everyone | Changing needs a login | Accounts exist now; nobody should change data anonymously |
 | Not in the plan | `GET /districts` | Picking a place by hand when PDOK fails or there is no location permission |
 | Fuel, body type and transmission on a vehicle | Not built | Not part of period 1 or the current assignment |
+| A service layer for every feature | Only reservations have a service (`ReservationService`) | Only there is real logic around a transaction |

@@ -78,6 +78,26 @@ stellen.
 - **Nu:** in `Serialization.kt` staat `allowSpecialFloatingPointValues = false`. Zo'n aanvraag krijgt
   400. Jullie `validate()` hoefde niet te veranderen.
 
+## Fase 3: reserveren
+
+Dit is vooral nieuwe code (zie [reservations.md](reservations.md)). Aan gedeelde code veranderde dit:
+
+### Een advertentie wissen doet nu meer
+- **Was:** `DELETE /listings/{id}` wiste altijd de advertentie en het voertuig.
+- **Nu:** zonder reserveringen nog steeds. Met reserveringen krijgt de advertentie de status
+  `WITHDRAWN` (ingetrokken). Is hij gereserveerd of verkocht, dan krijg je 409.
+- **Waarom:** een koper moet zijn geschiedenis kunnen blijven zien.
+
+### `configureRoutes` heeft een klok
+- **Was:** `configureRoutes(pdokClient)`.
+- **Nu:** `configureRoutes(pdokClient, clock, expiryInterval)`, allebei met een standaardwaarde.
+- **Waarom:** tests moeten 48 uur vooruit kunnen zonder te wachten.
+
+### `ListingRepository` en de database
+- `delete` heet nu `remove` en zegt wat er gebeurde. De repository krijgt ook de klok.
+- `connectDatabase` zet het isolatieniveau vast op READ COMMITTED.
+- Jullie voertuigroutes en de prijsindicatie zijn niet veranderd.
+
 ## Documenten die niet meer kloppen
 
 Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
