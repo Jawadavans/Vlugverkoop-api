@@ -26,6 +26,11 @@ Do these as soon as an emulator can run (on 2026-12-22 the Mac was swapping 25 o
 - By hand: heart on a listing, save and run a search, delete a search, the list with the server off (from the cache).
 - From phases 4 and 5: a successful edit, accept and reject as seller, create a car and a scooter, save the profile name.
 
+Stopped on 2026-12-22 around 21:00, at the owner's request. Next step: `connectedDebugAndroidTest`. The first
+try built fine but could not install the APK (Android had just booted and its package service was gone), so
+**no UI test ran**, although Gradle said BUILD SUCCESSFUL: check the number of tests. The second try was
+interrupted. After that: the checks by hand above, then phase 8.
+
 ## How to continue
 
 ```sh
