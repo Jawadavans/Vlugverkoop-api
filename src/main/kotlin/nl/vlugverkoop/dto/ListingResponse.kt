@@ -8,9 +8,17 @@ import nl.vlugverkoop.model.ListingStatus
 @Serializable
 data class SellerResponse(val id: Int, val displayName: String)
 
-/** The district of a listing. No address and no coordinates of the vehicle. */
+/**
+ * The district of a listing. The coordinates are the centre of the district, the same for every
+ * listing there. Never the address or the spot of the vehicle.
+ */
 @Serializable
-data class DistrictResponse(val name: String, val city: String)
+data class DistrictResponse(
+    val name: String,
+    val city: String,
+    val centerLatitude: Double,
+    val centerLongitude: Double
+)
 
 /** A listing as it is sent to the Android app in JSON. */
 @Serializable
@@ -21,7 +29,8 @@ data class ListingResponse(
     val price: Double,
     val seller: SellerResponse,
     val district: DistrictResponse,
-    val vehicle: VehicleResponse
+    val vehicle: VehicleResponse,
+    val photos: List<Int>
 )
 
 /** Converts a Listing into a ListingResponse. */
@@ -31,6 +40,7 @@ fun Listing.toResponse(): ListingResponse = ListingResponse(
     version = version,
     price = vehicle.price,
     seller = SellerResponse(seller.id, seller.displayName),
-    district = DistrictResponse(district.name, district.city),
-    vehicle = vehicle.toVehicleResponse()
+    district = DistrictResponse(district.name, district.city, district.centerLatitude, district.centerLongitude),
+    vehicle = vehicle.toVehicleResponse(),
+    photos = photoIds
 )

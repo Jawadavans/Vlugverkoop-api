@@ -4,6 +4,10 @@ database:
   url: "jdbc:h2:file:./data/vlugverkoop;DB_CLOSE_DELAY=-1"
   reset: false
 
+photos:
+  # Uploaded pictures; in data/, so never in git
+  directory: "./data/photos"
+
 jwt:
   # Signs the login tokens. Only from the environment, never written down here: see .env.example
   secret: "$?JWT_SECRET"

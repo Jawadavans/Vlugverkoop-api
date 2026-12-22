@@ -5,6 +5,10 @@ import io.ktor.server.routing.*
 import nl.vlugverkoop.database.connectDatabase
 import nl.vlugverkoop.location.LocationResolver
 import nl.vlugverkoop.pdok.PdokClient
+import nl.vlugverkoop.photo.PhotoStorage
+import nl.vlugverkoop.repository.PhotoRepository
+import nl.vlugverkoop.routes.photoRoutes
+import java.nio.file.Path
 import nl.vlugverkoop.rdw.RdwClient
 import nl.vlugverkoop.reservation.ReservationService
 import nl.vlugverkoop.reservation.startExpiryTask
@@ -62,9 +66,10 @@ fun Application.configureRoutes(
         environment.config.propertyOrNull("password.cost")?.getString()?.toInt() ?: DEFAULT_PASSWORD_COST
     )
 
+    val reset = environment.config.propertyOrNull("database.reset")?.getString().toBoolean()
     val database = connectDatabase(
         url = setting("database.url"),
-        reset = environment.config.propertyOrNull("database.reset")?.getString().toBoolean(),
+        reset = reset,
         passwords = passwords
     )
 
@@ -80,6 +85,11 @@ fun Application.configureRoutes(
     val carRepository = CarRepository(database)
     val scooterRepository = ScooterRepository(database)
     val motorcycleRepository = MotorcycleRepository(database)
+
+    // Pictures are processed without a screen
+    System.setProperty("java.awt.headless", "true")
+    val photoStorage = PhotoStorage(Path.of(setting("photos.directory")))
+    if (reset) photoStorage.clear()
 
     val users = UserRepository(database)
     val listings = ListingRepository(database, clock)
@@ -99,7 +109,8 @@ fun Application.configureRoutes(
         priceIndicationRoutes(scooterRepository, carRepository, motorcycleRepository)
         plateRoutes(rdwClient)
         listingRoutes(listings, districts, reservations)
-        listingChangeRoutes(listings, LocationResolver(districts, pdokClient))
+        listingChangeRoutes(listings, LocationResolver(districts, pdokClient), photoStorage)
+        photoRoutes(listings, PhotoRepository(database, clock), photoStorage, reservations)
         reservationRoutes(reservationService, reservations, clock)
     }
 }

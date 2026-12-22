@@ -15,6 +15,7 @@ private const val NAME_LENGTH = 100
 private const val EMAIL_LENGTH = 254
 private const val DISTRICT_CODE_LENGTH = 8
 private const val BCRYPT_HASH_LENGTH = 60
+private const val FILE_NAME_LENGTH = 60
 
 /** People with an account. Only the hash of a password is stored, never the password. */
 object Users : IntIdTable("users") {
@@ -127,5 +128,12 @@ object Reservations : IntIdTable("reservations") {
     }
 }
 
+/** The photos of a listing. The picture itself is a file; see PhotoStorage. */
+object ListingPhotos : IntIdTable("listing_photos") {
+    val listingId = reference("listing_id", Listings).index()
+    val fileName = varchar("file_name", FILE_NAME_LENGTH).uniqueIndex()
+    val createdAt = long("created_at")
+}
+
 /** Every table, for creating and dropping the schema. */
-val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations)
+val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos)

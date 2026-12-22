@@ -18,6 +18,7 @@ import nl.vlugverkoop.dto.toResponse
 import nl.vlugverkoop.dto.validated
 import nl.vlugverkoop.location.LocationResolver
 import nl.vlugverkoop.model.Listing
+import nl.vlugverkoop.photo.PhotoStorage
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.repository.ListingRepository
 import nl.vlugverkoop.repository.RemoveResult
@@ -43,7 +44,11 @@ private const val CANNOT_REMOVE = "a reserved, sold or withdrawn listing cannot 
  * - 409 Conflict: the listing changed in the meantime, or is reserved, sold or withdrawn.
  * - 422 Unprocessable Entity: the district could not be determined from the coordinates.
  */
-fun Route.listingChangeRoutes(repository: ListingRepository, locations: LocationResolver) {
+fun Route.listingChangeRoutes(
+    repository: ListingRepository,
+    locations: LocationResolver,
+    storage: PhotoStorage
+) {
     authenticate(AUTH_JWT) {
         route("/listings") {
 
@@ -115,7 +120,10 @@ fun Route.listingChangeRoutes(repository: ListingRepository, locations: Location
             delete("/{id}") {
                 val listing = call.ownListingOrRespond(repository) ?: return@delete
 
-                when (repository.remove(listing.id)) {
+                val removal = repository.remove(listing.id)
+                // Only now that the rows are gone for good
+                storage.delete(removal.deletedPhotoFiles)
+                when (removal.result) {
                     RemoveResult.REMOVED -> call.respond(HttpStatusCode.NoContent)
                     RemoveResult.NOT_FOUND ->
                         call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(LISTING_NOT_FOUND)))
@@ -137,7 +145,7 @@ fun Route.listingChangeRoutes(repository: ListingRepository, locations: Location
  * The listing in the URL, when it belongs to the logged-in user. Otherwise the error is
  * already sent (400, 404 or 403) and this returns null.
  */
-private suspend fun ApplicationCall.ownListingOrRespond(repository: ListingRepository): Listing? {
+internal suspend fun ApplicationCall.ownListingOrRespond(repository: ListingRepository): Listing? {
     val id = parameters["id"]?.toIntOrNull()
     if (id == null) {
         respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))

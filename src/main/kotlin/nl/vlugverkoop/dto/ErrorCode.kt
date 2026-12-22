@@ -27,5 +27,8 @@ enum class ErrorCode {
     OWN_LISTING,
 
     /** This action belongs to the other side. */
-    WRONG_ROLE
+    WRONG_ROLE,
+
+    /** The listing already has the maximum number of photos. */
+    TOO_MANY_PHOTOS
 }

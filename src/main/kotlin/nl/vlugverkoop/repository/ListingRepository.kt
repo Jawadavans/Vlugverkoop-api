@@ -3,6 +3,7 @@ package nl.vlugverkoop.repository
 import java.time.Clock
 import nl.vlugverkoop.database.Cars
 import nl.vlugverkoop.database.Districts
+import nl.vlugverkoop.database.ListingPhotos
 import nl.vlugverkoop.database.Listings
 import nl.vlugverkoop.database.Motorcycles
 import nl.vlugverkoop.database.Scooters
@@ -53,6 +54,9 @@ import org.jetbrains.exposed.v1.jdbc.update
 /** What [ListingRepository.remove] did. */
 enum class RemoveResult { REMOVED, NOT_AVAILABLE, NOT_FOUND }
 
+/** @property deletedPhotoFiles files that no longer belong to anything; the caller deletes them. */
+data class Removal(val result: RemoveResult, val deletedPhotoFiles: List<String> = emptyList())
+
 /** Stores listings, and reads them together with their vehicle, seller and district. */
 class ListingRepository(private val database: Database, private val clock: Clock) {
 
@@ -77,22 +81,24 @@ class ListingRepository(private val database: Database, private val clock: Clock
                 val pattern = containing(word.lowercase())
                 query.andWhere { (Vehicles.brand.lowerCase() like pattern) or (Vehicles.model.lowerCase() like pattern) }
             }
-            query.orderBy(Listings.id).map { it.toListing() }
+            query.orderBy(Listings.id).map { it.toListing() }.withPhotos()
         }
 
     /** Returns the listing with this [id], or null when it does not exist. */
     suspend fun getById(id: Int): Listing? = database.query {
-        publicListings().andWhere { Listings.id eq id }.singleOrNull()?.toListing()
+        publicListings().andWhere { Listings.id eq id }.map { it.toListing() }.withPhotos().singleOrNull()
     }
 
     /** The listings with these ids, by id. */
     suspend fun findByIds(ids: List<Int>): Map<Int, Listing> = database.query {
-        publicListings().andWhere { Listings.id inList ids.distinct() }.map { it.toListing() }.associateBy { it.id }
+        publicListings().andWhere { Listings.id inList ids.distinct() }.map { it.toListing() }.withPhotos()
+            .associateBy { it.id }
     }
 
     /** Every listing of this seller, whatever its status. */
     suspend fun findBySeller(sellerId: Int): List<Listing> = database.query {
         publicListings().andWhere { Listings.sellerId eq sellerId }.orderBy(Listings.id).map { it.toListing() }
+            .withPhotos()
     }
 
     /**
@@ -153,26 +159,30 @@ class ListingRepository(private val database: Database, private val clock: Clock
      * reservations it is only withdrawn, so buyers keep their history; open requests are
      * rejected. A reserved or sold listing stays as it is.
      */
-    suspend fun remove(id: Int): RemoveResult = database.query {
+    suspend fun remove(id: Int): Removal = database.query {
         maxAttempts = TRANSACTION_ATTEMPTS
         // The same lock as for reservations: no request can come in between
-        val locked = lockListing(id) ?: return@query RemoveResult.NOT_FOUND
+        val locked = lockListing(id) ?: return@query Removal(RemoveResult.NOT_FOUND)
         // One moment, read after the lock, for every reservation of this listing
         val listing = expireDueReservations(locked, Clock.fixed(clock.instant(), clock.zone))
         if (listing.status != ListingStatus.AVAILABLE) {
-            return@query RemoveResult.NOT_AVAILABLE
+            return@query Removal(RemoveResult.NOT_AVAILABLE)
         }
 
+        var files = emptyList<String>()
         if (findReservationsOfListing(id).isEmpty()) {
             val vehicleId = checkNotNull(findVehicleId(id))
-            // The listing first: the database refuses to delete a vehicle that is still listed
+            // Everything that points to the listing first, then the listing, then the vehicle
+            files = ListingPhotos.selectAll().where { ListingPhotos.listingId eq id }.map { it[ListingPhotos.fileName] }
+            ListingPhotos.deleteWhere { ListingPhotos.listingId eq id }
             Listings.deleteWhere { Listings.id eq id }
             deleteVehicle(vehicleId)
         } else {
+            // Withdrawn, not deleted: the history keeps its photos
             checkNotNull(changeListingStatus(listing, ListingStatus.WITHDRAWN))
             rejectOpenRequests(id)
         }
-        RemoveResult.REMOVED
+        Removal(RemoveResult.REMOVED, files)
     }
 
     /** A LIKE pattern for "contains this text", in which % and _ are ordinary characters. */
@@ -211,16 +221,30 @@ class ListingRepository(private val database: Database, private val clock: Clock
         .join(Scooters, JoinType.LEFT, Vehicles.id, Scooters.vehicleId)
         .select(
             listOf(Listings.id, Listings.status, Listings.version, Users.id, Users.displayName) +
-                listOf(Districts.name, Districts.city) +
+                listOf(Districts.name, Districts.city, Districts.centerLatitude, Districts.centerLongitude) +
                 Vehicles.columns + Cars.columns + Motorcycles.columns + Scooters.columns
         )
+
+    /** Adds the photo ids with one extra query for all listings together. */
+    private fun List<Listing>.withPhotos(): List<Listing> {
+        val photos = ListingPhotos.select(ListingPhotos.id, ListingPhotos.listingId)
+            .where { ListingPhotos.listingId inList map { it.id } }
+            .orderBy(ListingPhotos.id)
+            .groupBy({ it[ListingPhotos.listingId].value }, { it[ListingPhotos.id].value })
+        return map { it.copy(photoIds = photos[it.id].orEmpty()) }
+    }
 
     private fun ResultRow.toListing() = Listing(
         id = this[Listings.id].value,
         status = this[Listings.status],
         version = this[Listings.version],
         seller = Seller(this[Users.id].value, this[Users.displayName]),
-        district = District(this[Districts.name], this[Districts.city]),
+        district = District(
+            this[Districts.name],
+            this[Districts.city],
+            this[Districts.centerLatitude],
+            this[Districts.centerLongitude]
+        ),
         vehicle = when (this[Vehicles.type]) {
             VehicleType.CAR -> toCar()
             VehicleType.MOTORCYCLE -> toMotorcycle()

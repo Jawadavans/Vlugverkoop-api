@@ -23,6 +23,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.nio.file.Files
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -38,9 +39,14 @@ fun newTestDatabaseUrl(): String = "jdbc:h2:mem:${UUID.randomUUID()};DB_CLOSE_DE
  * The settings every test uses instead of those in application.yaml. The PDOK address points
  * to a closed port on this computer, so no test can ever reach the real service.
  */
-fun testSettings(databaseUrl: String, reset: Boolean = false): MapApplicationConfig = MapApplicationConfig(
+fun testSettings(
+    databaseUrl: String,
+    reset: Boolean = false,
+    photoDirectory: String = Files.createTempDirectory("vlugverkoop-photos").toString()
+): MapApplicationConfig = MapApplicationConfig(
     "database.url" to databaseUrl,
     "database.reset" to reset.toString(),
+    "photos.directory" to photoDirectory,
     "jwt.secret" to testSecret,
     // The lowest cost bcrypt allows, so the tests stay fast
     "password.cost" to "4",
@@ -49,9 +55,16 @@ fun testSettings(databaseUrl: String, reset: Boolean = false): MapApplicationCon
 )
 
 /** Loads the application from application.yaml, but with the test settings. */
-fun ApplicationTestBuilder.configureTestApp(databaseUrl: String = newTestDatabaseUrl(), reset: Boolean = false) {
+fun ApplicationTestBuilder.configureTestApp(
+    databaseUrl: String = newTestDatabaseUrl(),
+    reset: Boolean = false,
+    photoDirectory: String? = null
+) {
+    val settings =
+        if (photoDirectory == null) testSettings(databaseUrl, reset)
+        else testSettings(databaseUrl, reset, photoDirectory)
     environment {
-        config = ApplicationConfig("application.yaml").mergeWith(testSettings(databaseUrl, reset))
+        config = ApplicationConfig("application.yaml").mergeWith(settings)
     }
 }
 
