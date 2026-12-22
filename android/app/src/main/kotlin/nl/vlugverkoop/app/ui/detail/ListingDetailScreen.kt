@@ -1,5 +1,9 @@
 package nl.vlugverkoop.app.ui.detail
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +45,8 @@ import nl.vlugverkoop.app.ui.common.currentLocale
 import nl.vlugverkoop.app.ui.common.formatNumber
 import nl.vlugverkoop.app.ui.common.formatPrice
 import nl.vlugverkoop.app.ui.common.label
+import nl.vlugverkoop.app.ui.photo.PhotoButtons
+import nl.vlugverkoop.app.ui.photo.Photos
 
 @Composable
 fun ListingDetailScreen(
@@ -50,11 +56,19 @@ fun ListingDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onReserve: () -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    onTakePhoto: () -> Unit = {},
+    onPickPhoto: (Uri) -> Unit = {},
+    onDeletePhoto: (Int) -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
     val canChange = state.isOwn && listing?.status == ListingStatus.AVAILABLE
+    var photoToDelete by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The system's own picker: it needs no permission to read the gallery
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPickPhoto(uri)
+    }
 
     ScreenScaffold(
         title = listing?.title ?: stringResource(R.string.detail_title),
@@ -73,8 +87,35 @@ fun ListingDetailScreen(
         }
     ) { modifier ->
         LoadableContent(state.listing, onRetry, modifier) {
-            Details(it, state.isOwn, state.busy, onReserve)
+            Details(it, state.isOwn, state.busy, onReserve) {
+                Photos(it.photos, canChange, state.busy, onDelete = { id -> photoToDelete = id })
+                if (canChange) {
+                    PhotoButtons(
+                        busy = state.busy,
+                        onTakePhoto = onTakePhoto,
+                        onPickPhoto = {
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                    )
+                }
+            }
         }
+    }
+
+    photoToDelete?.let { id ->
+        AlertDialog(
+            onDismissRequest = { photoToDelete = null },
+            title = { Text(stringResource(R.string.photo_delete_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    photoToDelete = null
+                    onDeletePhoto(id)
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { photoToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 
     if (confirmDelete) {
@@ -96,13 +137,20 @@ fun ListingDetailScreen(
 }
 
 @Composable
-private fun Details(listing: Listing, isOwn: Boolean, busy: Boolean, onReserve: () -> Unit) {
+private fun Details(
+    listing: Listing,
+    isOwn: Boolean,
+    busy: Boolean,
+    onReserve: () -> Unit,
+    photos: @Composable () -> Unit
+) {
     val locale = currentLocale()
     val vehicle = listing.vehicle
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        photos()
         Text(
             formatPrice(listing.price, locale),
             style = MaterialTheme.typography.headlineMedium,

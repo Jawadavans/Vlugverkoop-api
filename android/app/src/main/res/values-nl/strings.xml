@@ -135,4 +135,20 @@
     <string name="time_left_hours">Nog %1$d u %2$d min</string>
     <string name="time_left_minutes">Nog %1$d min</string>
     <string name="time_left_none">De tijd is om</string>
+
+    <!-- Photos -->
+    <string name="photo_take">Foto maken</string>
+    <string name="photo_choose">Foto kiezen</string>
+    <string name="photo_description">Foto %1$d van %2$d</string>
+    <string name="photo_delete">Foto %1$d verwijderen</string>
+    <string name="photo_delete_title">Deze foto verwijderen?</string>
+    <string name="camera_shoot">Foto nemen</string>
+    <string name="camera_refused">De app mag de camera niet gebruiken. Je kunt dat hier of in de instellingen van je telefoon toestaan, of ga terug en kies een foto die je al hebt.</string>
+    <string name="camera_allow">Camera toestaan</string>
+    <string name="error_camera">Het nemen van de foto is niet gelukt.</string>
+    <string name="error_photo_unreadable">Dit bestand kan niet als foto worden gelezen.</string>
+    <string name="error_photo_too_large">Deze foto is te groot.</string>
+    <string name="error_photo_type">Je kunt alleen foto\'s toevoegen.</string>
+    <string name="error_too_many_photos">Een advertentie kan hooguit 6 foto\'s hebben.</string>
+    <string name="error_too_many_searches">Je kunt hooguit 20 zoekopdrachten bewaren. Verwijder er eerst een.</string>
 </resources>

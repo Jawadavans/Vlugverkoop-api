@@ -20,40 +20,44 @@ import nl.vlugverkoop.app.ui.common.currentLocale
 import nl.vlugverkoop.app.ui.common.formatNumber
 import nl.vlugverkoop.app.ui.common.formatPrice
 import nl.vlugverkoop.app.ui.common.label
+import nl.vlugverkoop.app.ui.photo.Thumbnail
 
 /** One listing in a list. */
 @Composable
 fun ListingCard(listing: Listing, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val locale = currentLocale()
     Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(listing.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Row {
+            listing.photos.firstOrNull()?.let { Thumbnail(it) }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(listing.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        formatPrice(listing.price, locale),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Text(
-                    formatPrice(listing.price, locale),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    stringResource(
+                        R.string.listing_summary,
+                        stringResource(listing.vehicle.type.label),
+                        listing.vehicle.year.toString(),
+                        formatNumber(listing.vehicle.mileage, locale)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
                 )
-            }
-            Text(
-                stringResource(
-                    R.string.listing_summary,
-                    stringResource(listing.vehicle.type.label),
-                    listing.vehicle.year.toString(),
-                    formatNumber(listing.vehicle.mileage, locale)
-                ),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                stringResource(R.string.listing_district, listing.district.name, listing.district.city),
-                style = MaterialTheme.typography.bodySmall
-            )
-            if (listing.status != ListingStatus.AVAILABLE) {
                 Text(
-                    stringResource(listing.status.label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary
+                    stringResource(R.string.listing_district, listing.district.name, listing.district.city),
+                    style = MaterialTheme.typography.bodySmall
                 )
+                if (listing.status != ListingStatus.AVAILABLE) {
+                    Text(
+                        stringResource(listing.status.label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
         }
     }

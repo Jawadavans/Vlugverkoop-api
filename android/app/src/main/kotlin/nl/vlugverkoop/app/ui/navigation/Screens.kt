@@ -30,6 +30,9 @@ data class ReservationKey(val reservationId: Int) : NavKey
 @Serializable
 data class DetailKey(val listingId: Int) : NavKey
 
+@Serializable
+data class CameraKey(val listingId: Int) : NavKey
+
 /** @property listingId null to place a new listing. */
 @Serializable
 data class FormKey(val listingId: Int? = null) : NavKey

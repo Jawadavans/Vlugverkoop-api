@@ -12,6 +12,7 @@ import nl.vlugverkoop.app.data.api.ApiException
 import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.messageRes
+import nl.vlugverkoop.app.ui.photo.uploadPhoto
 
 /**
  * @property isOwn whether this is your own listing; then you can change and delete it.
@@ -72,6 +73,32 @@ class ListingDetailViewModel(
                 _state.update { it.copy(busy = false, message = e.messageRes()) }
                 load()
             }
+        }
+    }
+
+    /** @param read reads the chosen picture; done here, so it survives a rotation. */
+    fun addPhoto(read: suspend () -> ByteArray?) {
+        if (state.value.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val problem = listings.uploadPhoto(listingId, read)
+            load()
+            _state.update { it.copy(busy = false, message = problem) }
+        }
+    }
+
+    fun deletePhoto(photoId: Int) {
+        if (state.value.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val problem = try {
+                listings.deletePhoto(listingId, photoId)
+                null
+            } catch (e: ApiException) {
+                e.messageRes()
+            }
+            load()
+            _state.update { it.copy(busy = false, message = problem) }
         }
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -42,6 +43,9 @@ import nl.vlugverkoop.app.ui.listings.ListingsScreen
 import nl.vlugverkoop.app.ui.listings.ListingsViewModel
 import nl.vlugverkoop.app.ui.listings.MyListingsScreen
 import nl.vlugverkoop.app.ui.listings.MyListingsViewModel
+import nl.vlugverkoop.app.ui.photo.CameraScreen
+import nl.vlugverkoop.app.ui.photo.CameraViewModel
+import nl.vlugverkoop.app.ui.photo.preparePhoto
 import nl.vlugverkoop.app.ui.profile.ProfileScreen
 import nl.vlugverkoop.app.ui.profile.ProfileViewModel
 import nl.vlugverkoop.app.ui.reservations.ReservationDetailScreen
@@ -148,6 +152,7 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
             }
             val state by viewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { viewModel.refresh() }
+            val context = LocalContext.current.applicationContext
             LaunchedEffect(state.deleted) {
                 if (state.deleted) backStack.back()
             }
@@ -163,6 +168,24 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onEdit = { backStack.open(FormKey(key.listingId)) },
                 onDelete = viewModel::delete,
                 onReserve = viewModel::reserve,
+                onMessageShown = viewModel::messageShown,
+                onTakePhoto = { backStack.open(CameraKey(key.listingId)) },
+                onPickPhoto = { uri -> viewModel.addPhoto { preparePhoto(context, uri) } },
+                onDeletePhoto = viewModel::deletePhoto
+            )
+        }
+        entry<CameraKey> { key ->
+            val viewModel = viewModel { CameraViewModel(container.listings, key.listingId) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current.applicationContext
+            LaunchedEffect(state.done) {
+                if (state.done) backStack.back()
+            }
+            CameraScreen(
+                state = state,
+                onPhoto = { uri -> viewModel.upload { preparePhoto(context, uri) } },
+                onFailed = viewModel::captureFailed,
+                onBack = { backStack.back() },
                 onMessageShown = viewModel::messageShown
             )
         }

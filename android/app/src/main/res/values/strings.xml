@@ -136,4 +136,20 @@
     <string name="time_left_hours">%1$d h %2$d min left</string>
     <string name="time_left_minutes">%1$d min left</string>
     <string name="time_left_none">Time is up</string>
+
+    <!-- Photos -->
+    <string name="photo_take">Take photo</string>
+    <string name="photo_choose">Choose photo</string>
+    <string name="photo_description">Photo %1$d of %2$d</string>
+    <string name="photo_delete">Delete photo %1$d</string>
+    <string name="photo_delete_title">Delete this photo?</string>
+    <string name="camera_shoot">Take the picture</string>
+    <string name="camera_refused">The app may not use the camera. You can allow it here or in the settings of your phone, or go back and choose a photo you already have.</string>
+    <string name="camera_allow">Allow the camera</string>
+    <string name="error_camera">Taking the picture did not work.</string>
+    <string name="error_photo_unreadable">This file cannot be read as a picture.</string>
+    <string name="error_photo_too_large">This photo is too large.</string>
+    <string name="error_photo_type">Only photos can be added.</string>
+    <string name="error_too_many_photos">A listing can have at most 6 photos.</string>
+    <string name="error_too_many_searches">You can keep at most 20 searches. Remove one first.</string>
 </resources>

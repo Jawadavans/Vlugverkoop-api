@@ -3,6 +3,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- For photos of your listing. Refusing it only turns off taking pictures in the app -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <!-- The login token must not leave the phone: no backup and no copy to a new phone -->
     <application
         android:name=".VlugVerkoopApp"

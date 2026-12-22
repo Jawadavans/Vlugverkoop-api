@@ -44,4 +44,6 @@ open class FakeListingRepository : ListingRepository {
     override suspend fun create(listing: NewListing): Listing = error("not expected")
     override suspend fun update(id: Int, change: ListingChange): Listing = error("not expected")
     override suspend fun delete(id: Int): Unit = error("not expected")
+    override suspend fun addPhoto(id: Int, jpeg: ByteArray): Listing = error("not expected")
+    override suspend fun deletePhoto(id: Int, photoId: Int): Unit = error("not expected")
 }

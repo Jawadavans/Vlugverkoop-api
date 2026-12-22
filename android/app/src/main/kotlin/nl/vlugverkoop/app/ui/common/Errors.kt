@@ -18,12 +18,16 @@ fun ApiException.messageRes(): Int = when (code) {
     "BUSY" -> R.string.error_busy
     "OWN_LISTING" -> R.string.error_own_listing
     "WRONG_ROLE" -> R.string.error_forbidden
+    "TOO_MANY_PHOTOS" -> R.string.error_too_many_photos
+    "TOO_MANY_SEARCHES" -> R.string.error_too_many_searches
     else -> when (status) {
         null -> R.string.error_no_connection
         400 -> R.string.error_invalid
         403 -> R.string.error_forbidden
         404 -> R.string.error_not_found
         409 -> R.string.error_changed
+        413 -> R.string.error_photo_too_large
+        415 -> R.string.error_photo_type
         422 -> R.string.error_district_not_found
         429 -> R.string.error_too_many_attempts
         else -> R.string.error_server
