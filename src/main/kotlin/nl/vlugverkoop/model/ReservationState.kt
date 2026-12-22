@@ -40,7 +40,11 @@ sealed interface ReservationState {
             return Rejected
         }
 
-        override fun cancel(by: Role): ReservationState = TODO("Cancel a request")
+        /** The seller does not cancel a request; the seller rejects it. */
+        override fun cancel(by: Role): ReservationState {
+            requireRole(by, "cancel", Role.BUYER)
+            return Cancelled
+        }
 
         override fun expire(): ReservationState = Expired
     }
@@ -54,7 +58,11 @@ sealed interface ReservationState {
             return Completed
         }
 
-        override fun cancel(by: Role): ReservationState = TODO("Cancel an accepted reservation")
+        /** After the yes, both sides may still back out. */
+        override fun cancel(by: Role): ReservationState {
+            requireRole(by, "cancel", Role.BUYER, Role.SELLER)
+            return Cancelled
+        }
 
         override fun expire(): ReservationState = Expired
     }
