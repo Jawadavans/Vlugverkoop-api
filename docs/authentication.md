@@ -84,7 +84,8 @@ when saving.
 
 A seller sends either `districtCode` (from `GET /districts`) or `latitude` and `longitude`. With
 coordinates the server asks the PDOK Locatieserver for the district, **before** the database
-transaction and with a time-out of 3 seconds. When that fails the answer is 422 and the seller picks
+transaction and with a time-out of 3 seconds per request (a district we do not have yet takes two
+requests). When that fails the answer is 422 and the seller picks
 a district. PDOK also answers for a spot at sea or abroad, with the nearest address; an address more
 than 2 km away is not accepted.
 

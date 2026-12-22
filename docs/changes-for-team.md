@@ -80,7 +80,7 @@ stellen.
 
 ## Documenten die niet meer kloppen
 
-Deze heb ik niet aangepast, ze zijn van jullie:
+Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
 
 | Document | Wat niet meer klopt |
 |----------|---------------------|

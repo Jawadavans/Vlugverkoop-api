@@ -79,7 +79,7 @@ Elke scooter heeft wat elk voertuig heeft (id, merk, model, bouwjaar, prijs, kil
 **Wat als je een andere snelheid invult, bijvoorbeeld 80?** Dan weigert het programma de scooter met de melding:
 `maxSpeedKmh must be one of [25, 45], was 80`
 
-In dit bestand staat ook de keuzelijst met kentekenkleuren:
+De keuzelijst met kentekenkleuren staat in een eigen bestand, `model/PlateColor.kt`:
 
 ```kotlin
 enum class PlateColor(val maxSpeedKmh: Int) {
@@ -111,7 +111,7 @@ Dit bepaalt welke gegevens de app krijgt:
 
 | Veld | Betekenis |
 |---|---|
-| `id` | Nummer van de advertentie |
+| `id` | Nummer van de scooter (`scooters.id`) |
 | `brand` | Merk |
 | `model` | Model |
 | `year` | Bouwjaar |
@@ -138,7 +138,7 @@ De **kentekenkleur staat er niet in**. Die rekent de scooter zelf uit op basis v
 | `PUT /scooters/{id}` | Een scooter wijzigen | **200** | **400**, **401**, **404**, **409** | ja |
 | `DELETE /scooters/{id}` | Een scooter verwijderen | **204** | **400**, **401**, **404**, **409** | ja |
 
-Die getallen (200, 201, 204, 400, 404) heten **statuscodes**. Zo ziet de app meteen of iets gelukt is.
+Die getallen (200, 201, 204, 400, 401, 404, 409) heten **statuscodes**. Zo ziet de app meteen of iets gelukt is.
 
 ### 6. `Routing.kt` – de lijst met loketten
 
@@ -148,7 +148,7 @@ Hier staat `scooterRoutes(scooterRepository)`, zodat het scooterloket echt opens
 
 ## Wat krijgt de app terug?
 
-Zo ziet het antwoord van `/scooters` eruit (eerste scooter):
+Zo ziet het antwoord van `/scooters` eruit (eerste scooter, in 2026; `estimatedValue` daalt elk jaar):
 
 ```json
 {
