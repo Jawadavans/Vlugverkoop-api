@@ -1,5 +1,6 @@
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.Car
 
@@ -7,6 +8,7 @@ import nl.vlugverkoop.model.Car
  * Car data as it is sent to the Android app in JSON.
  */
 @Serializable
+@SerialName("CAR")
 data class CarResponse(
     val id: Int,
     val brand: String,
@@ -17,7 +19,7 @@ data class CarResponse(
     val doors: Int,
     val listingFee: Double,
     val estimatedValue: Double
-)
+) : VehicleResponse
 
 /** Converts a Car into a CarResponse. */
 fun Car.toResponse(): CarResponse = CarResponse(

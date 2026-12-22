@@ -5,9 +5,11 @@ import io.ktor.server.routing.*
 import nl.vlugverkoop.database.connectDatabase
 import nl.vlugverkoop.rdw.RdwClient
 import nl.vlugverkoop.repository.CarRepository
+import nl.vlugverkoop.repository.ListingRepository
 import nl.vlugverkoop.repository.MotorcycleRepository
 import nl.vlugverkoop.repository.ScooterRepository
 import nl.vlugverkoop.routes.carRoutes
+import nl.vlugverkoop.routes.listingRoutes
 import nl.vlugverkoop.routes.motorcycleRoutes
 import nl.vlugverkoop.routes.plateRoutes
 import nl.vlugverkoop.routes.priceIndicationRoutes
@@ -35,5 +37,6 @@ fun Application.configureRouting() {
         motorcycleRoutes(motorcycleRepository)
         priceIndicationRoutes(scooterRepository, carRepository, motorcycleRepository)
         plateRoutes(rdwClient)
+        listingRoutes(ListingRepository(database))
     }
 }

@@ -1,5 +1,6 @@
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.PlateColor
 import nl.vlugverkoop.model.Scooter
@@ -8,6 +9,7 @@ import nl.vlugverkoop.model.Scooter
  * Scooter data as it is sent to the Android app in JSON.
  */
 @Serializable
+@SerialName("SCOOTER")
 data class ScooterResponse(
     val id: Int,
     val brand: String,
@@ -19,7 +21,7 @@ data class ScooterResponse(
     val plateColor: PlateColor,
     val listingFee: Double,
     val estimatedValue: Double
-)
+) : VehicleResponse
 
 /** Converts a Scooter into a ScooterResponse. */
 fun Scooter.toResponse(): ScooterResponse = ScooterResponse(

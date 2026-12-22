@@ -24,3 +24,25 @@ paths:
       responses:
         "200":
           description: "OK"
+  /listings:
+    get:
+      summary: "Available listings"
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [CAR, MOTORCYCLE, SCOOTER] } }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+      responses:
+        "200":
+          description: "OK"
+        "400":
+          description: "A filter is not correct"
+  /listings/{id}:
+    get:
+      summary: "One listing"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: "OK"
+        "404":
+          description: "Listing not found"
