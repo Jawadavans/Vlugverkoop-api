@@ -20,7 +20,8 @@ set -a && source .env && set +a
 
 ```bat
 :: Windows (Command Prompt)
-set JWT_SECRET=put-your-own-long-random-value-here-min-32
+:: replace the text after = by your own random value of at least 32 characters
+set JWT_SECRET=<random value>
 gradlew.bat run
 ```
 
