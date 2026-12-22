@@ -11,7 +11,7 @@ Read this first when you pick up the work. Updated with every finished step.
 | 3B | Reservations: database, routes, conflicts (122 backend tests) | done |
 | 4 | Android app: login, register, list, detail, create, edit, delete (20 unit + 7 UI tests) | done |
 | 5 | Reservations and history in the app (22 unit + 9 UI tests in total) | done |
-| 6 | Photos, map, distance filter, favourites, saved searches | code done (156 backend, 38 app unit tests, lint); **not yet run on the emulator**, see below |
+| 6 | Photos, map, distance filter, favourites, saved searches | code done (156 backend, 37 app unit tests, lint); **not yet run on the emulator**, see below |
 | 7 | Reviews and reporting | to do |
 | 8 | Chat, then live location | to do |
 | 9 | Translations, tests, diagrams, README, demo script, final report | to do |
