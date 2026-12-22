@@ -9,6 +9,8 @@ Dit document bevat **alles** wat we voor de scooter in de VlugVerkoop-API hebben
 - een spiekbriefje met Kotlin-begrippen
 - overhoorvragen met antwoorden
 
+> **Bijgewerkt in december 2026**, na fase 1 (database) en fase 2 (inloggen en advertenties). De code hieronder is de huidige code.
+
 > **Tip voor de andere chat:** plak dit hele document en schrijf erbij:
 > *"Ik ben beginner in Kotlin. Hieronder staat alle code en uitleg van mijn scooter-onderdeel. Leg het stap voor stap uit, bestand voor bestand, en overhoor me daarna met vragen."*
 
@@ -40,7 +42,7 @@ Dit document bevat **alles** wat we voor de scooter in de VlugVerkoop-API hebben
 | Deel 1 | De **server** (backend / API) | Kotlin + **Ktor** |
 | Deel 2 | De **Android-app** | Kotlin + Jetpack Compose |
 
-Wij werken nu aan **deel 1, de server**. De server bewaart de advertenties. De app vraagt via internet gegevens op bij de server.
+Dit document gaat over **deel 1, de server**. De server bewaart de voertuigen en advertenties in een database. De app vraagt via internet gegevens op bij de server.
 
 **Taakverdeling in het team:**
 
@@ -107,43 +109,48 @@ Zie de server als een **winkel**:
 | Onderdeel | Vergelijking | Bestand |
 |---|---|---|
 | Model | Het **invulformulier** voor een scooter + de regels | `Scooter.kt` |
-| Repository | Het **magazijn** waar scooters liggen | `ScooterRepository.kt` |
+| Repository | De **magazijnmedewerker** die scooters opbergt en pakt | `ScooterRepository.kt` |
+| Database | Het **magazijn** zelf | `Tables.kt` (H2) |
 | Response (DTO) | De **verpakking** waarin de scooter naar de app gaat | `ScooterResponse.kt` |
 | Request (DTO) | Het **plaatsformulier** dat de app invult | `CreateScooterRequest.kt` |
 | Routes | Het **loket** waar de app aanklopt | `ScooterRoutes.kt` |
+| Security | De **portier** die je pas controleert | `Security.kt` |
 | Routing | De **lijst met loketten** in de winkel | `Routing.kt` |
 
-### Alle scooters ophalen (GET)
+### Alle scooters ophalen (GET, zonder inloggen)
 
 ```
 App:  GET /scooters
-  → ScooterRoutes (loket) vraagt het magazijn: "geef alle scooters"
-  → ScooterRepository geeft de lijst
-  → elke Scooter wordt een ScooterResponse (verpakking)
+  → ScooterRoutes vraagt de repository: "geef alle scooters"
+  → ScooterRepository leest de tabellen scooters en vehicles
+  → van elke rij wordt weer een Scooter gemaakt, en daarvan een ScooterResponse
   → server stuurt de lijst als JSON terug, met statuscode 200 OK
 ```
 
-### Een scooter plaatsen (POST)
+### Een scooter plaatsen (POST, met inloggen)
 
 ```
-App:  POST /scooters  + JSON {brand, model, year, price, mileage, maxSpeedKmh}
-  → ScooterRoutes leest de JSON in als CreateScooterRequest (plaatsformulier)
-  → het magazijn maakt een nieuwe Scooter met een nieuw nummer
-       → snelheid 25 of 45?  ja → de scooter bepaalt zelf de kentekenkleur
-                             nee → fout → server antwoordt 400 Bad Request
-  → de scooter wordt opgeslagen
+App:  POST /scooters  + Authorization: Bearer <token> + JSON {brand, model, year, price, mileage, maxSpeedKmh}
+  → de portier controleert het token      niet goed? → 401 Unauthorized
+  → ScooterRoutes leest de JSON in als CreateScooterRequest
+  → er wordt een Scooter van gemaakt      snelheid niet 25 of 45? → 400 Bad Request
+  → validate() controleert de rest        fout? → 400 met alle foutmeldingen
+  → de repository slaat hem op: één rij in vehicles en één in scooters, in één transactie
   → server stuurt de nieuwe scooter terug, met statuscode 201 Created
 ```
 
-### Een scooter verwijderen (DELETE)
+`POST /scooters` maakt alleen een **voertuig**. Een **advertentie** (met verkoper en wijk) plaats je met
+`POST /listings` en `"type": "SCOOTER"` in het voertuig.
+
+### Een scooter verwijderen (DELETE, met inloggen)
 
 ```
 App:  DELETE /scooters/1
-  → ScooterRoutes leest het nummer uit het adres (1)
-       → geen geldig getal? → 400 Bad Request
-  → het magazijn verwijdert scooter 1
-       → gelukt?      → 204 No Content
-       → bestaat niet? → 404 Not Found
+  → geen geldig token?          → 401
+  → geen geldig getal?          → 400
+  → scooter bestaat niet?       → 404
+  → hoort bij een advertentie?  → 409 Conflict
+  → anders verwijderd           → 204 No Content
 ```
 
 ---
@@ -153,40 +160,43 @@ App:  DELETE /scooters/1
 ```
 Vlugverkoop-api/
 ├── requests.http                         ← voorbeeldverzoeken om met de hand te testen
-├── SCOOTER-UITLEG.md                     ← korte uitleg (op GitHub)
+├── SCOOTER-UITLEG.md                     ← korte uitleg
+├── .env.example                          ← voorbeeld voor het geheim JWT_SECRET
 └── src/
     ├── main/kotlin/
-    │   ├── Routing.kt                    ← lijst met loketten (1 regel voor scooters)
+    │   ├── Routing.kt                    ← lijst met loketten
     │   └── nl/vlugverkoop/
     │       ├── model/
-    │       │   ├── Vehicle.kt            ← basisklasse (niet door ons gemaakt)
+    │       │   ├── Vehicle.kt            ← basisklasse
     │       │   ├── PlateColor.kt         ← kentekenkleur
     │       │   └── Scooter.kt            ← scooter
+    │       ├── database/
+    │       │   ├── Tables.kt             ← de tabellen
+    │       │   └── VehicleStorage.kt     ← voertuig opslaan en teruglezen
     │       ├── dto/
     │       │   ├── ScooterResponse.kt    ← verpakking naar de app
     │       │   └── CreateScooterRequest.kt ← plaatsformulier van de app
     │       ├── repository/
-    │       │   └── ScooterRepository.kt  ← magazijn
+    │       │   └── ScooterRepository.kt  ← opslaan, zoeken, wijzigen, wissen
+    │       ├── security/                 ← wachtwoorden en tokens
     │       └── routes/
-    │           └── ScooterRoutes.kt      ← loket: GET, POST, DELETE
+    │           └── ScooterRoutes.kt      ← loket: GET, POST, PUT, DELETE
     └── test/kotlin/
-        └── ScooterRoutesTest.kt          ← 6 tests
+        ├── ScooterTest.kt                ← 5 unittests
+        └── ScooterRoutesTest.kt          ← 3 integratietests
 ```
 
 ### Scooter naast auto
 
-We hebben precies dezelfde opbouw gebruikt als Jawad voor auto's:
-
 | Wat | Auto | Scooter |
 |---|---|---|
 | Model | `Car.kt` | `Scooter.kt` |
-| Magazijn | `CarRepository.kt` | `ScooterRepository.kt` |
+| Repository | `CarRepository.kt` | `ScooterRepository.kt` |
+| Tabel | `cars` | `scooters` |
 | Verpakking | `CarResponse.kt` | `ScooterResponse.kt` |
 | Plaatsformulier | `CreateCarRequest.kt` | `CreateScooterRequest.kt` |
 | Loket | `CarRoutes.kt` | `ScooterRoutes.kt` |
-| Ophalen | `GET /cars` | `GET /scooters` |
-| Plaatsen | `POST /cars` | `POST /scooters` |
-| Verwijderen | `DELETE /cars/{id}` | `DELETE /scooters/{id}` |
+| Adres | `/cars` | `/scooters` |
 
 **Verschil:** een auto heeft `doors` (aantal deuren). Een scooter heeft `maxSpeedKmh` en `plateColor`, en weigert een snelheid die niet 25 of 45 is.
 
@@ -194,17 +204,13 @@ We hebben precies dezelfde opbouw gebruikt als Jawad voor auto's:
 
 ## 5. Alle bestanden met code en uitleg
 
+De `package`- en `import`-regels zijn weggelaten.
+
 ### 5.1 `model/Vehicle.kt` – de basisklasse
 
-> Dit bestand hebben **wij niet gemaakt**, maar je moet het snappen, want de Scooter bouwt erop voort.
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/model/Vehicle.kt`
-
 ```kotlin
-package nl.vlugverkoop.model
-
 /**
- * Base class for every vehicle that can be listed on Vlugverkoop.
+ * Base class for every vehicle that can be listed on VlugVerkoop.
  */
 abstract class Vehicle(
     val id: Int,
@@ -216,37 +222,59 @@ abstract class Vehicle(
 ) {
     /** Fee the seller pays to place a listing. Differs per vehicle type. */
     abstract fun calculateListingFee(): Double
+
+    /**
+     * Extra value factor that differs per vehicle type.
+     * 1.0 means no change, 0.9 means 10% less value.
+     */
+    protected abstract fun valueFactor(): Double
+
+    /**
+     * Estimates what this vehicle is worth today.
+     * The value goes down with age and mileage, and with the vehicle's own [valueFactor].
+     *
+     * @param currentYear the year to calculate with; defaults to this year.
+     * @return the estimated value, rounded to 2 decimals.
+     */
+    fun estimatedValue(currentYear: Int = Year.now().value): Double {
+        // 1. Age: 8% less value per year, for at most 10 years
+        val age = (currentYear - year).coerceAtLeast(0)
+        val ageFactor = 1.0 - minOf(age, MAX_AGE_YEARS) * DEPRECIATION_PER_YEAR
+
+        // 2. Mileage: more kilometres means less value
+        val mileageFactor = when {
+            mileage < 50_000 -> 1.0
+            mileage < 100_000 -> 0.9
+            mileage < 150_000 -> 0.8
+            else -> 0.7
+        }
+
+        // 3. Combine everything with the vehicle's own factor and round to 2 decimals
+        val value = price * ageFactor * mileageFactor * valueFactor()
+        return (value * 100).roundToInt() / 100.0
+    }
+
+    companion object {
+        /** Longest brand or model name the database can hold. */
+        const val MAX_NAME_LENGTH = 50
+
+        private const val DEPRECIATION_PER_YEAR = 0.08
+        private const val MAX_AGE_YEARS = 10
+    }
 }
 ```
 
 **Uitleg:**
 
-- `package nl.vlugverkoop.model` → in welke "map" (pakket) deze code hoort. Zo kunnen andere bestanden hem terugvinden.
-- `/** ... */` → **KDoc**: uitleg voor mensen. De computer slaat dit over.
-- `abstract class Vehicle(...)` → een **abstracte klasse**: een algemeen formulier waarvan je **zelf geen exemplaar kunt maken**. Je kunt geen "Vehicle" maken, wel een `Car`, `Motorcycle` of `Scooter`.
-- `val id: Int`, `val brand: String`, ... → dit heeft **elk** voertuig:
+- `abstract class Vehicle(...)` → een algemeen formulier waarvan je **zelf geen exemplaar kunt maken**. Alleen van `Car`, `Motorcycle` en `Scooter`.
+- De velden `id`, `brand`, `model`, `year`, `price`, `mileage` heeft **elk** voertuig. `val` betekent: verandert niet meer.
+- `abstract fun calculateListingFee()` en `abstract fun valueFactor()` → **verplichte functies zonder inhoud**. Elke subklasse vult ze zelf in. Dat is **polymorfisme**.
+- `estimatedValue()` → rekent de waarde uit met leeftijd, kilometers en de factor van het soort voertuig.
+- `MAX_NAME_LENGTH` → merk en model mogen niet langer zijn dan de kolom in de database.
 
-  | Veld | Type | Betekenis |
-  |---|---|---|
-  | `id` | `Int` (heel getal) | Nummer van de advertentie |
-  | `brand` | `String` (tekst) | Merk |
-  | `model` | `String` | Model |
-  | `year` | `Int` | Bouwjaar |
-  | `price` | `Double` (kommagetal) | Prijs |
-  | `mileage` | `Int` | Kilometerstand |
-
-- `val` → een vakje dat na het invullen **niet meer verandert**.
-- `abstract fun calculateListingFee(): Double` → een **verplichte functie zonder inhoud**. Elke subklasse (Car, Motorcycle, Scooter) **moet** zelf invullen wat de advertentiekosten zijn. Dat heet **polymorfisme**: dezelfde functie werkt per soort voertuig anders.
-
----
-
-### 5.2 `model/Scooter.kt` – de scooter en de kentekenkleur
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/model/Scooter.kt`
+### 5.2 `model/Scooter.kt` en `model/PlateColor.kt`
 
 ```kotlin
-package nl.vlugverkoop.model
-
 /**
  * Colour of a Dutch scooter licence plate. The colour is tied to the legal top speed.
  *
@@ -257,11 +285,24 @@ enum class PlateColor(val maxSpeedKmh: Int) {
     BLUE(25),
 
     /** Bromfiets, max 45 km/h. */
-    YELLOW(45)
-}
+    YELLOW(45);
 
+    companion object {
+        /** Every speed class a Dutch scooter is allowed to have. */
+        val allowedSpeeds: Set<Int> get() = entries.map { it.maxSpeedKmh }.toSet()
+
+        /** Returns the plate colour that belongs to [maxSpeedKmh], or null when no colour matches. */
+        fun forSpeed(maxSpeedKmh: Int): PlateColor? = entries.find { it.maxSpeedKmh == maxSpeedKmh }
+    }
+}
+```
+
+```kotlin
 /**
  * A scooter listed for sale on VlugVerkoop.
+ *
+ * The plate colour is never supplied by the app: it is derived from [maxSpeedKmh],
+ * so a listing with a speed and a plate colour that contradict each other cannot exist.
  *
  * @property maxSpeedKmh legal top speed in km/h (25 or 45 in the Netherlands).
  * @property plateColor licence plate colour that matches [maxSpeedKmh].
@@ -275,124 +316,174 @@ class Scooter(
     price: Double,
     mileage: Int,
     val maxSpeedKmh: Int
-) : Vehicle(id, brand, model, year, price, mileage) {
+) : Vehicle(id, brand, model, year, price, mileage), Validatable {
 
-    val plateColor: PlateColor = requireNotNull(PlateColor.entries.find { it.maxSpeedKmh == maxSpeedKmh }) {
-        "Speed class must be 25 or 45 km/h, was $maxSpeedKmh"
+    val plateColor: PlateColor = requireNotNull(PlateColor.forSpeed(maxSpeedKmh)) {
+        "maxSpeedKmh must be one of ${PlateColor.allowedSpeeds}, was $maxSpeedKmh"
     }
 
     override fun calculateListingFee(): Double = LISTING_FEE
+
+    /** 25 km/h scooters are worth a bit less than 45 km/h scooters. */
+    override fun valueFactor(): Double = if (maxSpeedKmh >= FAST_SPEED_KMH) 1.0 else 0.9
+
+    /**
+     * Checks whether this scooter may be listed.
+     * Returns a list of error messages; an empty list means the scooter is valid.
+     *
+     * The speed class is not checked here: an invalid speed never gets this far,
+     * because the constructor refuses to build such a scooter at all.
+     */
+    override fun validate(): List<String> {
+        val errors = mutableListOf<String>()
+        val currentYear = Year.now().value
+
+        if (brand.isBlank()) {
+            errors.add("brand is required")
+        }
+        if (model.isBlank()) {
+            errors.add("model is required")
+        }
+        if (brand.length > MAX_NAME_LENGTH || model.length > MAX_NAME_LENGTH) {
+            errors.add("brand and model must be at most $MAX_NAME_LENGTH characters")
+        }
+        if (price <= 0) {
+            errors.add("price must be greater than 0")
+        }
+        if (price > MAX_PRICE) {
+            errors.add("price must not be higher than $MAX_PRICE")
+        }
+        if (mileage < 0) {
+            errors.add("mileage cannot be negative")
+        }
+        if (year !in MIN_YEAR..currentYear) {
+            errors.add("year must be between $MIN_YEAR and $currentYear")
+        }
+        return errors
+    }
+
+    companion object {
+        private const val LISTING_FEE = 2.95
+        private const val MIN_YEAR = 1950
+        private const val MAX_PRICE = 25_000.0
+        private const val FAST_SPEED_KMH = 45
+    }
 }
 ```
 
-**Wat was er eerst?** Eerst had de scooter alleen `maxSpeedKmh`, zonder controle. Je kon 80 of zelfs -5 invullen, de kentekenkleur ontbrak en de naam was gespeld als "Vlugverkoop".
+**Uitleg:**
 
-**Wat hebben we veranderd?**
-1. De keuzelijst `PlateColor` toegevoegd (blauw/geel).
-2. `plateColor` toegevoegd, die zichzelf uitrekent uit de snelheid.
-3. Een andere snelheid dan 25 of 45 geeft nu een foutmelding.
-4. In de KDoc staat de naam nu goed: "VlugVerkoop".
+- `enum class PlateColor` → een **vaste keuzelijst**: alleen `BLUE` (25 km/u) en `YELLOW` (45 km/u).
+- `: Vehicle(...)` → **overerving**: een Scooter **is een** Vehicle.
+- `val plateColor = requireNotNull(PlateColor.forSpeed(maxSpeedKmh))` → de kleur wordt **uitgerekend**, niet ingevuld. Geen kleur bij deze snelheid? Dan stopt het maken met een `IllegalArgumentException`.
+- `validate()` → verzamelt **alle** fouten in een lijst, zodat de app ze tegelijk kan tonen.
+- `valueFactor()` → een scooter van 25 km/u is 10% minder waard.
 
-#### Deel 1: de enum `PlateColor`
+### 5.3 De database: waarom een scooter **twee nummers** heeft
+
+Een database kent geen overerving. Daarom staat wat **elk voertuig** heeft in de tabel `vehicles`, en wat **alleen een scooter** heeft in de tabel `scooters`:
 
 ```kotlin
-enum class PlateColor(val maxSpeedKmh: Int) {
-    BLUE(25),
-    YELLOW(45)
+object Vehicles : IntIdTable("vehicles") {
+    val type = enumerationByName("type", ENUM_LENGTH, VehicleType::class)
+    val brand = varchar("brand", Vehicle.MAX_NAME_LENGTH)
+    val model = varchar("model", Vehicle.MAX_NAME_LENGTH)
+
+    // Not called "year", because YEAR is a reserved word in SQL
+    val year = integer("build_year")
+    val price = double("price")
+    val mileage = integer("mileage")
+}
+
+object Scooters : IntIdTable("scooters") {
+    val vehicleId = reference("vehicle_id", Vehicles, onDelete = ReferenceOption.CASCADE).uniqueIndex()
+    val maxSpeedKmh = integer("max_speed_kmh")
 }
 ```
 
-- `enum class` → een **vaste keuzelijst**, zoals een uitklapmenu. Er bestaan **alleen** `BLUE` en `YELLOW`.
-- `(val maxSpeedKmh: Int)` → elke optie in de lijst krijgt een getal mee.
-- `BLUE(25)` → blauw hoort bij 25 km/u.
-- `YELLOW(45)` → geel hoort bij 45 km/u.
-- De naam in de code is Engels (`PlateColor` = kentekenkleur), omdat de code volgens de afspraak in het Engels is.
+Een nieuwe Vespa wordt dus **twee rijen**:
 
-#### Deel 2: de klasse `Scooter`
+`vehicles`
 
-```kotlin
-class Scooter(
-    id: Int,
-    brand: String,
-    model: String,
-    year: Int,
-    price: Double,
-    mileage: Int,
-    val maxSpeedKmh: Int
-) : Vehicle(id, brand, model, year, price, mileage) {
-```
+| id | type | brand | model | build_year | price | mileage |
+|----|------|-------|-------|------------|-------|---------|
+| **19** | SCOOTER | Vespa | Primavera | 2021 | 2650.0 | 4200 |
 
-- `class Scooter(...)` → het formulier voor een scooter. Wat tussen `( )` staat heet de **constructor**: wat je moet invullen om een scooter te maken.
-- `id: Int` **zonder** `val` → dit wordt alleen **doorgegeven** aan `Vehicle`. Vehicle bewaart het al.
-- `val maxSpeedKmh: Int` **met** `val` → dit is een **eigen veld** van de scooter. Het zit niet in Vehicle.
-- `: Vehicle(id, brand, model, year, price, mileage)` → **overerving**: "een Scooter **is een** Vehicle". De dubbele punt betekent "erft van". De gegevens gaan naar de constructor van Vehicle.
+`scooters`
 
-Een scooter maken ziet er zo uit:
+| id | vehicle_id | max_speed_kmh |
+|----|------------|---------------|
+| **7** | **19** | 45 |
 
-```kotlin
-val scooter = Scooter(1, "Vespa", "Primavera", 2021, 2650.0, 4200, 45)
-```
-
-#### Deel 3: de kentekenkleur uitrekenen
-
-```kotlin
-val plateColor: PlateColor = requireNotNull(PlateColor.entries.find { it.maxSpeedKmh == maxSpeedKmh }) {
-    "Speed class must be 25 or 45 km/h, was $maxSpeedKmh"
-}
-```
-
-In gewone taal:
-> "Zoek in de keuzelijst de kleur die bij deze snelheid hoort. Gevonden? Dan is dat de kentekenkleur. Niet gevonden? Stop en geef een foutmelding."
-
-Stukje voor stukje:
-
-| Code | Betekenis |
-|---|---|
-| `val plateColor: PlateColor =` | Een vast veld `plateColor` van het type `PlateColor` |
-| `PlateColor.entries` | De lijst met alle opties: `[BLUE, YELLOW]` |
-| `.find { ... }` | Zoek de **eerste** optie die aan de voorwaarde voldoet. Niets gevonden → `null` (= "niets") |
-| `it` | "Het ding dat we nu bekijken" (eerst BLUE, dan YELLOW) |
-| `it.maxSpeedKmh` | De snelheid van **de kleur** (25 of 45) |
-| `== maxSpeedKmh` | Is die gelijk aan de snelheid van **deze scooter**? |
-| `requireNotNull(...)` | "Hier **moet** iets uitkomen." Is het `null`, dan stopt het programma met een `IllegalArgumentException` (een fout). |
-| `{ "Speed class must ... $maxSpeedKmh" }` | De foutmelding. `$maxSpeedKmh` vult de ingevulde snelheid in de tekst in. |
-
-Voorbeelden:
-
-| Ingevulde snelheid | `find` geeft | Resultaat |
+| Nummer | Waar je het ziet | Waarvoor |
 |---|---|---|
-| 25 | `BLUE` | `plateColor = BLUE` |
-| 45 | `YELLOW` | `plateColor = YELLOW` |
-| 80 | `null` | Fout: `Speed class must be 25 or 45 km/h, was 80` |
+| `scooters.id` (7) | in `/scooters/7` en in `"id"` van de JSON | elke soort voertuig telt vanaf 1, net als vroeger: auto 1, motor 1 en scooter 1 bestaan allemaal |
+| `vehicles.id` (19) | alleen in de database, bijvoorbeeld `listings.vehicle_id` | een advertentie moet naar **één** voertuig kunnen wijzen, van welk soort ook |
 
-#### Deel 4: de advertentiekosten
+**Waarom niet één nummer?** Dan zouden auto's, motoren en scooters de nummers delen en bestond `/scooters/1` niet meer. **Waarom niet één tabel per soort zonder `vehicles`?** Dan staan merk, prijs enzovoort drie keer, en kan `listings` niet met één verwijzing naar "een voertuig" wijzen.
+
+### 5.4 `database/VehicleStorage.kt` – opslaan en teruglezen
 
 ```kotlin
-override fun calculateListingFee(): Double = LISTING_FEE
+/** Builds a scooter from a row that holds the columns of both [Vehicles] and [Scooters]. */
+fun ResultRow.toScooter() = Scooter(
+    id = this[Scooters.id].value,
+    brand = this[Vehicles.brand],
+    model = this[Vehicles.model],
+    year = this[Vehicles.year],
+    price = this[Vehicles.price],
+    mileage = this[Vehicles.mileage],
+    maxSpeedKmh = this[Scooters.maxSpeedKmh]
+)
 ```
 
-- `override` → "ik vul hier de verplichte functie van `Vehicle` in".
-- `fun` → een functie (iets wat de klasse kan **doen**).
-- `: Double` → de functie geeft een kommagetal terug.
-- `= LISTING_FEE` → de functie geeft altijd 2,95 terug. Het bedrag staat als vaste waarde in de `companion object`, net als bij auto (9,95) en motor (4,95). Een functie van één regel met `=` heet een **single-expression function**.
+```kotlin
+/**
+ * Stores a vehicle in both of its tables: the shared part in [Vehicles], the rest in the table
+ * of its own type. Returns the id in [Vehicles].
+ */
+fun insertVehicle(vehicle: Vehicle): EntityID<Int> {
+    val vehicleId = Vehicles.insertAndGetId {
+        it[type] = typeOf(vehicle)
+        it[brand] = vehicle.brand
+        it[model] = vehicle.model
+        it[year] = vehicle.year
+        it[price] = vehicle.price
+        it[mileage] = vehicle.mileage
+    }
+    when (vehicle) {
+        is Car -> Cars.insert {
+            it[Cars.vehicleId] = vehicleId
+            it[doors] = vehicle.doors
+        }
+        is Motorcycle -> Motorcycles.insert {
+            it[Motorcycles.vehicleId] = vehicleId
+            it[engineCc] = vehicle.engineCc
+            it[powerKw] = vehicle.powerKw
+            it[style] = vehicle.style
+            it[licenseCategory] = vehicle.licenseCategory
+        }
+        is Scooter -> Scooters.insert {
+            it[Scooters.vehicleId] = vehicleId
+            it[maxSpeedKmh] = vehicle.maxSpeedKmh
+        }
+    }
+    return vehicleId
+}
+```
 
----
+- `insertVehicle` zet **eerst** de rij in `vehicles`, want de rij in `scooters` heeft dat nummer nodig. Alles gebeurt in **één transactie**: allebei opgeslagen of geen van beide.
+- `toScooter` doet het omgekeerde: uit één rij met de kolommen van beide tabellen (een *join*) wordt weer een `Scooter` gebouwd.
+- `plateColor` staat **niet** in de database: de klasse rekent hem uit, dus hij kan nooit afwijken.
 
-### 5.3 `dto/ScooterResponse.kt` – de verpakking naar de app
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/dto/ScooterResponse.kt`
+### 5.5 `dto/ScooterResponse.kt` – de verpakking naar de app
 
 ```kotlin
-package nl.vlugverkoop.dto
-
-import kotlinx.serialization.Serializable
-import nl.vlugverkoop.model.PlateColor
-import nl.vlugverkoop.model.Scooter
-
 /**
  * Scooter data as it is sent to the Android app in JSON.
  */
 @Serializable
+@SerialName("SCOOTER")
 data class ScooterResponse(
     val id: Int,
     val brand: String,
@@ -402,8 +493,9 @@ data class ScooterResponse(
     val mileage: Int,
     val maxSpeedKmh: Int,
     val plateColor: PlateColor,
-    val listingFee: Double
-)
+    val listingFee: Double,
+    val estimatedValue: Double
+) : VehicleResponse
 
 /** Converts a Scooter into a ScooterResponse. */
 fun Scooter.toResponse(): ScooterResponse = ScooterResponse(
@@ -415,47 +507,25 @@ fun Scooter.toResponse(): ScooterResponse = ScooterResponse(
     mileage = mileage,
     maxSpeedKmh = maxSpeedKmh,
     plateColor = plateColor,
-    listingFee = calculateListingFee()
+    listingFee = calculateListingFee(),
+    estimatedValue = estimatedValue()
 )
 ```
 
-**Waarom een aparte verpakking?** Het model (`Scooter`) is voor de server zelf. De verpakking (`ScooterResponse`) bepaalt precies **wat de app te zien krijgt**. Zo kun je later het model veranderen zonder dat de app kapotgaat. Zo'n verpakking heet een **DTO** (Data Transfer Object).
+- `@Serializable` → kan automatisch naar JSON. `@SerialName("SCOOTER")` → binnen een advertentie staat er `"type": "SCOOTER"` bij.
+- Een **DTO** bepaalt precies wat de app te zien krijgt. Daarom kun je het model veranderen zonder dat de app stukgaat.
+- `fun Scooter.toResponse()` → een **extension function**.
 
-**Uitleg:**
-
-- `import ...` → "ik gebruik code uit een ander bestand of een andere bibliotheek".
-- `@Serializable` → een **annotatie** (label). Hiermee kan de bibliotheek **kotlinx.serialization** dit object automatisch omzetten naar JSON en terug.
-- `data class` → een klasse die alleen **gegevens** bewaart. Kotlin maakt er automatisch handige functies bij, zoals vergelijken (`==`) en netjes afdrukken (`toString`).
-- De velden: dezelfde als bij de scooter, plus:
-  - `plateColor: PlateColor` → in JSON wordt dit de tekst `"BLUE"` of `"YELLOW"`.
-  - `listingFee: Double` → de advertentiekosten, uitgerekend met `calculateListingFee()`.
-
-**De functie `toResponse()`:**
+### 5.6 `dto/CreateScooterRequest.kt` – het plaatsformulier
 
 ```kotlin
-fun Scooter.toResponse(): ScooterResponse = ScooterResponse(...)
-```
-
-- `fun Scooter.toResponse()` → een **extension function**: je "plakt" een nieuwe functie aan `Scooter` vast zonder `Scooter.kt` aan te passen. Daarna kun je `scooter.toResponse()` schrijven.
-- `id = id` → **named arguments**: links de naam van het veld in `ScooterResponse`, rechts de waarde van de scooter. Dat leest duidelijker.
-- Bij auto's bestaat er ook een `Car.toResponse()`. Ze hebben dezelfde naam, maar Kotlin kiest de juiste op basis van het type (Car of Scooter).
-
----
-
-### 5.4 `dto/CreateScooterRequest.kt` – het plaatsformulier van de app
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/dto/CreateScooterRequest.kt`
-
-```kotlin
-package nl.vlugverkoop.dto
-
-import kotlinx.serialization.Serializable
-
 /**
- * Data the Android app sends to create a new scooter.
+ * Data the Android app sends to create or update a scooter listing.
+ * It has no id: the server decides the id.
  * The plate colour is not sent: the scooter derives it from [maxSpeedKmh].
  */
 @Serializable
+@SerialName("SCOOTER")
 data class CreateScooterRequest(
     val brand: String,
     val model: String,
@@ -463,520 +533,484 @@ data class CreateScooterRequest(
     val price: Double,
     val mileage: Int,
     val maxSpeedKmh: Int
+) : CreateVehicleRequest
+
+/**
+ * Builds a scooter with the given [id] from this request.
+ *
+ * @throws IllegalArgumentException if [CreateScooterRequest.maxSpeedKmh] is not 25 or 45.
+ */
+fun CreateScooterRequest.toScooter(id: Int): Scooter = Scooter(
+    id = id,
+    brand = brand.trim(),
+    model = model.trim(),
+    year = year,
+    price = price,
+    mileage = mileage,
+    maxSpeedKmh = maxSpeedKmh
 )
 ```
 
-**Uitleg:**
+Er ontbreken bewust drie dingen: het `id` (geeft de database), de `plateColor` (rekent de scooter uit) en de `listingFee` (bepaalt de server).
 
-Dit is wat de app naar de server stuurt als iemand een scooter te koop zet. Er ontbreken bewust drie dingen:
-
-| Niet in het formulier | Waarom niet |
-|---|---|
-| `id` | Het nummer geeft de **server** (het magazijn). |
-| `plateColor` | De scooter rekent de kleur **zelf** uit uit de snelheid. |
-| `listingFee` | Die rekent de server uit. |
-
-Voorbeeld van wat de app stuurt:
-
-```json
-{
-  "brand": "Peugeot",
-  "model": "Kisbee",
-  "year": 2022,
-  "price": 1750.0,
-  "mileage": 2500,
-  "maxSpeedKmh": 45
-}
-```
-
----
-
-### 5.5 `repository/ScooterRepository.kt` – het magazijn
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/repository/ScooterRepository.kt`
+### 5.7 `repository/ScooterRepository.kt`
 
 ```kotlin
-package nl.vlugverkoop.repository
-
-import nl.vlugverkoop.model.Scooter
-
 /**
- * Stores scooters in memory. Will be replaced by a real database later.
+ * Stores scooters in the database: the shared part in [Vehicles], the rest in [Scooters].
  */
-class ScooterRepository {
+class ScooterRepository(private val database: Database) {
 
-    private val scooters = mutableListOf(
-        Scooter(1, "Vespa", "Primavera", 2021, 2650.0, 4200, 45),
-        Scooter(2, "Piaggio", "Zip", 2019, 1150.0, 9800, 25),
-        Scooter(3, "Kymco", "Agility", 2020, 1395.0, 6100, 25)
-    )
-
-    /** Returns all scooters. */
-    fun getAll(): List<Scooter> = scooters
-
-    /** Deletes the scooter with the given id. Returns true if a scooter was removed. */
-    fun delete(id: Int): Boolean = scooters.removeIf { it.id == id }
+    /** Returns all scooters, ordered by id. */
+    suspend fun getAll(): List<Scooter> = database.query {
+        (Scooters innerJoin Vehicles).selectAll().orderBy(Scooters.id).map { it.toScooter() }
+    }
 
     /**
-     * Adds a new scooter with a new id. Returns the saved scooter.
+     * Returns the scooters that pass every filter. A filter that is null is skipped.
      *
-     * @throws IllegalArgumentException if [maxSpeedKmh] is not 25 or 45.
+     * @param search text that must appear in the brand or model, e.g. "vespa".
+     * @param plateColor only scooters with this licence plate colour.
+     * @param maxPrice highest price the buyer wants to pay.
+     * @param maxMileage highest mileage the buyer accepts.
      */
-    fun add(brand: String, model: String, year: Int, price: Double, mileage: Int, maxSpeedKmh: Int): Scooter {
-        val newId = (scooters.maxOfOrNull { it.id } ?: 0) + 1
-        val scooter = Scooter(newId, brand, model, year, price, mileage, maxSpeedKmh)
-        scooters.add(scooter)
-        return scooter
+    suspend fun find(
+        search: String? = null,
+        plateColor: PlateColor? = null,
+        maxPrice: Double? = null,
+        maxMileage: Int? = null
+    ): List<Scooter> = getAll().filter {
+        (search.isNullOrBlank() || "${it.brand} ${it.model}".contains(search.trim(), ignoreCase = true)) &&
+            (plateColor == null || it.plateColor == plateColor) &&
+            (maxPrice == null || it.price <= maxPrice) &&
+            (maxMileage == null || it.mileage <= maxMileage)
     }
+
+    /** Returns the scooter with this [id], or null when it does not exist. */
+    suspend fun getById(id: Int): Scooter? = database.query { findById(id) }
+
+    /** Stores a new scooter and returns it with the id the database gave it. The id of [scooter] is ignored. */
+    suspend fun add(scooter: Scooter): Scooter = database.query {
+        val vehicleId = insertVehicle(scooter)
+        (Scooters innerJoin Vehicles).selectAll().where { Vehicles.id eq vehicleId }.single().toScooter()
+    }
+
+    /**
+     * Replaces the stored scooter that has the same id as [scooter].
+     *
+     * @return false when no scooter with that id exists.
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the scooter belongs to a listing.
+     */
+    suspend fun update(scooter: Scooter): Boolean = database.query {
+        val vehicleId = findVehicleId(scooter.id) ?: return@query false
+        requireNotListed(vehicleId)
+        updateVehicle(vehicleId, scooter)
+        true
+    }
+
+    /**
+     * Removes the scooter with this [id]. Returns false when it did not exist.
+     *
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the scooter belongs to a listing.
+     */
+    suspend fun delete(id: Int): Boolean = database.query {
+        val vehicleId = findVehicleId(id) ?: return@query false
+        requireNotListed(vehicleId)
+        deleteVehicle(vehicleId)
+        true
+    }
+
+    private fun findById(id: Int): Scooter? =
+        (Scooters innerJoin Vehicles).selectAll().where { Scooters.id eq id }.singleOrNull()?.toScooter()
+
+    private fun findVehicleId(id: Int) =
+        Scooters.selectAll().where { Scooters.id eq id }.singleOrNull()?.get(Scooters.vehicleId)
 }
 ```
 
-**Wat is een repository?** De plek waar de gegevens worden **bewaard en opgehaald**. Nu staan ze in het **geheugen** (een lijst). Later komt er een echte **database** voor in de plaats. De rest van de code hoeft dan niet te veranderen, want die praat alleen met de repository.
+- `database.query { ... }` → één transactie, uitgevoerd op `Dispatchers.IO`. Wachten op de database houdt zo geen request-thread vast.
+- `suspend` → de functie mag **pauzeren** zonder de thread te blokkeren.
+- `innerJoin` → zet de rij uit `scooters` en die uit `vehicles` naast elkaar.
+- `requireNotListed` → een voertuig met een advertentie kun je hier niet wijzigen of wissen (409).
+- De database deelt de nummers uit. Vroeger deed de code dat zelf (hoogste + 1), wat bij twee aanvragen tegelijk mis kon gaan.
 
-**Uitleg:**
-
-- `private val scooters = mutableListOf(...)`
-  - `private` → alleen deze klasse mag bij de lijst. Andere code moet de functies gebruiken.
-  - `mutableListOf` → een lijst die je **kunt veranderen** (toevoegen, verwijderen).
-  - Er staan 3 voorbeeldscooters in (dit heet **seed data**):
-
-  | Id | Merk | Model | Jaar | Prijs | Km | Snelheid | Kenteken |
-  |---|---|---|---|---|---|---|---|
-  | 1 | Vespa | Primavera | 2021 | 2650.0 | 4200 | 45 | YELLOW |
-  | 2 | Piaggio | Zip | 2019 | 1150.0 | 9800 | 25 | BLUE |
-  | 3 | Kymco | Agility | 2020 | 1395.0 | 6100 | 25 | BLUE |
-
-- `fun getAll(): List<Scooter> = scooters` → geeft alle scooters terug. Het type `List` (zonder "mutable") betekent dat wie de lijst krijgt hem niet via deze functie kan aanpassen.
-
-- `fun delete(id: Int): Boolean = scooters.removeIf { it.id == id }`
-  - `removeIf { ... }` → verwijder alle scooters waarvoor de voorwaarde klopt.
-  - `it.id == id` → "het nummer van deze scooter is gelijk aan het gevraagde nummer".
-  - Geeft `true` terug als er iets is verwijderd, anders `false`.
-
-- `fun add(...): Scooter` → een nieuwe scooter toevoegen:
-  1. `scooters.maxOfOrNull { it.id }` → het hoogste nummer in de lijst. Bij een lege lijst `null`.
-  2. `?: 0` → de **Elvis-operator**: "is het `null`, gebruik dan 0".
-  3. `+ 1` → het nieuwe nummer is één hoger. Met scooters 1, 2 en 3 wordt dat 4.
-  4. `val scooter = Scooter(...)` → maak de scooter. **Hier controleert de scooter de snelheid.** Bij 80 gaat het hier al fout.
-  5. `scooters.add(scooter)` → zet hem in de lijst.
-  6. `return scooter` → geef de nieuwe scooter terug.
-
-> **Belangrijk:** stap 4 (maken) gebeurt **vóór** stap 5 (opslaan). Gaat het maken fout (verkeerde snelheid), dan komt de code nooit bij het opslaan. Een foute scooter wordt dus **nooit** bewaard.
-
-> **Let op:** de lijst staat in het geheugen. Herstart je de server, dan staan alleen de 3 voorbeeldscooters er weer.
-
----
-
-### 5.6 `routes/ScooterRoutes.kt` – het loket (de endpoints)
-
-**Pad:** `src/main/kotlin/nl/vlugverkoop/routes/ScooterRoutes.kt`
+### 5.8 `routes/ScooterRoutes.kt` – het loket
 
 ```kotlin
-package nl.vlugverkoop.routes
-
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.request.receive
-import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.route
-import nl.vlugverkoop.dto.CreateScooterRequest
-import nl.vlugverkoop.dto.toResponse
-import nl.vlugverkoop.repository.ScooterRepository
+private const val INVALID_BODY = "request body must be valid scooter JSON"
+private const val SCOOTER_NOT_FOUND = "Scooter not found"
 
 /**
  * All endpoints for scooters.
+ *
+ * Error handling:
+ * - 401 Unauthorized: a POST, PUT or DELETE without logging in.
+ * - 404 Not Found: the scooter does not exist (body is a [ValidationErrorResponse]).
+ * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
+ * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
  */
 fun Route.scooterRoutes(repository: ScooterRepository) {
     route("/scooters") {
 
-        // GET /scooters → returns all scooters as JSON
+        // GET /scooters → all scooters, optionally filtered
+        // Example: /scooters?search=vespa&plateColor=YELLOW&maxPrice=3000&maxMileage=5000
         get {
-            val scooters = repository.getAll().map { it.toResponse() }
-            call.respond(scooters)
-        }
+            val query = call.request.queryParameters
+            val errors = mutableListOf<String>()
+            val plateColor = query.enumOrError<PlateColor>("plateColor", errors)
+            val maxPrice = query.doubleOrError("maxPrice", errors)
+            val maxMileage = query.intOrError("maxMileage", errors)
 
-        // POST /scooters → creates a new scooter (speed must be 25 or 45 km/h)
-        post {
-            val request = call.receive<CreateScooterRequest>()
-            val scooter = try {
-                repository.add(
-                    brand = request.brand,
-                    model = request.model,
-                    year = request.year,
-                    price = request.price,
-                    mileage = request.mileage,
-                    maxSpeedKmh = request.maxSpeedKmh
-                )
-            } catch (e: IllegalArgumentException) {
-                call.respond(HttpStatusCode.BadRequest, e.message ?: "Invalid scooter")
-                return@post
+            if (errors.isNotEmpty()) {
+                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                return@get
             }
-            call.respond(HttpStatusCode.Created, scooter.toResponse())
+
+            val scooters = repository.find(
+                search = query["search"],
+                plateColor = plateColor,
+                maxPrice = maxPrice,
+                maxMileage = maxMileage
+            )
+            call.respond(scooters.map { it.toResponse() })
         }
 
-        // DELETE /scooters/{id} → deletes one scooter
-        delete("/{id}") {
+        // GET /scooters/plate-colors → the plate colours, for the dropdown in the app
+        get("/plate-colors") {
+            call.respond(PlateColor.entries.toList())
+        }
+
+        // GET /scooters/{id} → one scooter
+        get("/{id}") {
             val id = call.parameters["id"]?.toIntOrNull()
             if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, "Invalid id")
-                return@delete
+                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                return@get
             }
 
-            if (repository.delete(id)) {
-                call.respond(HttpStatusCode.NoContent)
-            } else {
-                call.respond(HttpStatusCode.NotFound, "Scooter not found")
+            val scooter = repository.getById(id)
+            if (scooter == null) {
+                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                return@get
+            }
+            call.respond(scooter.toResponse())
+        }
+
+        // Changing data requires logging in; reading does not
+        authenticate(AUTH_JWT) {
+            // POST /scooters → adds a scooter that has no listing
+            post {
+                val request = call.receiveOrNull<CreateScooterRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@post
+                }
+
+                val (scooter, errors) = request.validated(NEW_ID)
+                if (scooter == null || errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@post
+                }
+
+                val stored = repository.add(scooter)
+                call.respond(HttpStatusCode.Created, stored.toResponse())
+            }
+
+            // PUT /scooters/{id} → replaces a scooter without a listing
+            put("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@put
+                }
+
+                if (repository.getById(id) == null) {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                    return@put
+                }
+
+                val request = call.receiveOrNull<CreateScooterRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@put
+                }
+
+                val (scooter, errors) = request.validated(id)
+                if (scooter == null || errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@put
+                }
+
+                if (repository.update(scooter)) {
+                    call.respond(scooter.toResponse())
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                }
+            }
+
+            // DELETE /scooters/{id} → removes a scooter without a listing
+            delete("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@delete
+                }
+
+                if (repository.delete(id)) {
+                    call.respond(HttpStatusCode.NoContent)
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                }
             }
         }
     }
 }
-```
 
-**Uitleg van de opbouw:**
-
-- `fun Route.scooterRoutes(repository: ScooterRepository)` → een functie die de scooter-adressen toevoegt aan de server. Ze krijgt het magazijn (`repository`) **van buitenaf** mee in plaats van het zelf te maken. Dat idee heet **Dependency Injection**, en het maakt testen en vervangen makkelijker.
-- `route("/scooters") { ... }` → alles hierbinnen begint met `/scooters`.
-- `// ...` → een gewone opmerking voor mensen (één regel).
-- `call` → het huidige verzoek en het antwoord. Met `call` lees je wat de app stuurt en antwoord je terug.
-
-#### Endpoint 1: `GET /scooters` – alles ophalen
-
-```kotlin
-get {
-    val scooters = repository.getAll().map { it.toResponse() }
-    call.respond(scooters)
-}
-```
-
-1. `repository.getAll()` → haal alle scooters uit het magazijn.
-2. `.map { it.toResponse() }` → `map` maakt van elke scooter iets nieuws, hier een `ScooterResponse` (de verpakking). Een lijst Scooters wordt zo een lijst ScooterResponses.
-3. `call.respond(scooters)` → stuur de lijst terug. Ktor zet hem automatisch om naar **JSON** (dat is ingesteld in `Serialization.kt`). Zonder andere statuscode is het antwoord **200 OK**.
-
-#### Endpoint 2: `POST /scooters` – een scooter plaatsen
-
-```kotlin
-post {
-    val request = call.receive<CreateScooterRequest>()
+/**
+ * Builds a scooter from this request and collects every problem with it.
+ *
+ * The scooter is null when the speed class makes a scooter impossible to build at all;
+ * in that case the message from the constructor is the only error.
+ */
+private fun CreateScooterRequest.validated(id: Int): Pair<Scooter?, List<String>> {
     val scooter = try {
-        repository.add(...)
+        toScooter(id)
     } catch (e: IllegalArgumentException) {
-        call.respond(HttpStatusCode.BadRequest, e.message ?: "Invalid scooter")
-        return@post
+        return null to listOf(e.message ?: "invalid scooter data")
     }
-    call.respond(HttpStatusCode.Created, scooter.toResponse())
+    return scooter to scooter.validate()
 }
 ```
 
-1. `call.receive<CreateScooterRequest>()` → lees de JSON die de app stuurt en maak er een `CreateScooterRequest` (plaatsformulier) van.
-2. `try { ... }` → "**probeer** dit". We proberen een scooter toe te voegen met de gegevens uit het formulier.
-3. `catch (e: IllegalArgumentException) { ... }` → "**gaat het fout** met dit soort fout, doe dan dit". Die fout komt uit `Scooter.kt` als de snelheid niet 25 of 45 is.
-   - `call.respond(HttpStatusCode.BadRequest, ...)` → antwoord met **400 Bad Request** ("foute invoer").
-   - `e.message ?: "Invalid scooter"` → stuur de foutmelding mee. Is er geen melding, gebruik dan "Invalid scooter".
-   - `return@post` → **stop hier** met dit verzoek. Het `@post` zegt: stop het `post { }`-blok, niet iets anders.
-4. `call.respond(HttpStatusCode.Created, scooter.toResponse())` → alles goed: antwoord met **201 Created** ("aangemaakt") en de nieuwe scooter.
+- `route("/scooters")` → alles hierbinnen begint met `/scooters`.
+- `authenticate(AUTH_JWT) { ... }` → de routes hierbinnen werken alleen met een geldig token. GET staat erbuiten.
+- `call.receiveOrNull<...>()` → leest de JSON; is die kapot, dan `null` en wij antwoorden 400.
+- `validated(...)` → maakt de scooter en vangt de fout van de constructor op, zodat een verkeerde snelheid 400 wordt en geen 500.
 
-> **Waarom vangen we de fout zelf op?** In `StatusPages.kt` staat een algemene regel: elke fout die niemand opvangt wordt **500 Internal Server Error** ("de server is kapot"). Een verkeerde snelheid is geen serverfout maar een **fout van de gebruiker**. Daarom vangen we hem zelf op en geven we **400**.
+### 5.9 `Routing.kt` – de lijst met loketten
 
-#### Endpoint 3: `DELETE /scooters/{id}` – een scooter verwijderen
+Het scooterdeel:
 
 ```kotlin
-delete("/{id}") {
-    val id = call.parameters["id"]?.toIntOrNull()
-    if (id == null) {
-        call.respond(HttpStatusCode.BadRequest, "Invalid id")
-        return@delete
-    }
+val scooterRepository = ScooterRepository(database)
 
-    if (repository.delete(id)) {
-        call.respond(HttpStatusCode.NoContent)
-    } else {
-        call.respond(HttpStatusCode.NotFound, "Scooter not found")
-    }
+routing {
+    scooterRoutes(scooterRepository)
+    ...
 }
 ```
 
-1. `delete("/{id}")` → het adres is `/scooters/{id}`. `{id}` is een **plekhouder**: bij `/scooters/1` is `id` gelijk aan `"1"`.
-2. `call.parameters["id"]` → haal de waarde uit het adres. Dat is **tekst** (`"1"`).
-3. `?.toIntOrNull()` → maak er een getal van. Lukt dat niet (bijvoorbeeld bij `/scooters/abc`), dan wordt het `null`.
-   - `?.` → de **safe call**: "doe dit alleen als het niet `null` is".
-4. `if (id == null) { ... }` → geen geldig nummer? Dan **400 Bad Request** en stoppen.
-5. `if (repository.delete(id))` → probeer te verwijderen.
-   - Gelukt (`true`) → **204 No Content** ("gelukt, er is niets terug te sturen").
-   - Niet gevonden (`false`) → **404 Not Found** + "Scooter not found".
+Er is **één** repository, die ook de prijsindicatie gebruikt. `ScooterRepository(database)` krijgt de database van buitenaf mee (**Dependency Injection**).
 
----
-
-### 5.7 `Routing.kt` – de lijst met loketten
-
-**Pad:** `src/main/kotlin/Routing.kt`
+### 5.10 `ScooterRoutesTest.kt` – de integratietests
 
 ```kotlin
-package nl.vlugverkoop
-
-import io.ktor.server.application.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
-import nl.vlugverkoop.repository.CarRepository
-import nl.vlugverkoop.repository.ScooterRepository
-import nl.vlugverkoop.routes.carRoutes
-import nl.vlugverkoop.routes.scooterRoutes
-
-fun Application.configureRouting() {
-    routing {
-        carRoutes(CarRepository())
-        scooterRoutes(ScooterRepository())
-        get("/") {
-            call.respondText("Hello, World!")
-        }
-        get("/json/kotlinx-serialization") {
-            call.respond(mapOf("hello" to "world"))
-        }
-    }
-}
-```
-
-**Wat hebben wij hier toegevoegd?** Alleen deze regels:
-- `import nl.vlugverkoop.repository.ScooterRepository`
-- `import nl.vlugverkoop.routes.scooterRoutes`
-- `scooterRoutes(ScooterRepository())`
-
-**Uitleg:**
-
-- `fun Application.configureRouting()` → zet alle adressen van de server klaar. De server roept deze functie aan bij het opstarten (dat staat in `application.yaml`).
-- `routing { ... }` → hierbinnen staan alle loketten.
-- `scooterRoutes(ScooterRepository())` → maak **één** magazijn en open het scooterloket. Zolang de server draait, gebruikt het loket steeds hetzelfde magazijn.
-- `import io.ktor.server.routing.*` → de `*` betekent "alles uit dit pakket".
-
-**Hoe start de server?** In `src/main/resources/application.yaml` staat de poort (8080) en de volgorde waarin de server zich instelt:
-
-```yaml
-ktor:
-  deployment:
-    port: 8080
-  application:
-    modules:
-      - nl.vlugverkoop.HttpKt.configureHttp
-      - nl.vlugverkoop.SerializationKt.configureSerialization
-      - nl.vlugverkoop.StatusPagesKt.configureStatusPages
-      - nl.vlugverkoop.ExposedKt.configureExposed
-      - nl.vlugverkoop.RoutingKt.configureRouting
-```
-
-- `configureSerialization` → zorgt dat objecten automatisch **JSON** worden.
-- `configureStatusPages` → zorgt dat onverwachte fouten **500** worden.
-- `configureRouting` → onze adressen.
-
----
-
-### 5.8 `ScooterRoutesTest.kt` – de 6 tests
-
-**Pad:** `src/test/kotlin/ScooterRoutesTest.kt`
-
-```kotlin
-package nl.vlugverkoop
-
-import io.ktor.client.request.delete
-import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
-import io.ktor.server.testing.testApplication
-import kotlinx.serialization.json.Json
-import nl.vlugverkoop.dto.ScooterResponse
-import nl.vlugverkoop.model.PlateColor
-import kotlin.test.*
-
+/**
+ * Integration tests: the real routes, repository, model and DTOs together.
+ *
+ * The two tests are grouped by what they prove rather than by endpoint, so that
+ * all four CRUD requests are covered: reading and filtering plus creating in the
+ * first test, replacing and deleting in the second.
+ */
 class ScooterRoutesTest {
 
-    @Test
-    fun `GET scooters returns 200 with JSON`() = testApplication {
-        configure()
+    private companion object {
+        /** How many scooters the repository starts with. */
+        const val SEEDED = 6
 
-        val response = client.get("/scooters")
+        /** The spaces around the brand check that the server removes them. */
+        const val VALID_BODY = """
+            {"brand":" Peugeot ","model":"Kisbee","year":2022,"price":1750.0,"mileage":2500,"maxSpeedKmh":25}
+        """
 
-        assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
+        const val INVALID_SPEED_BODY = """
+            {"brand":"Peugeot","model":"Kisbee","year":2022,"price":1750.0,"mileage":2500,"maxSpeedKmh":80}
+        """
     }
 
     @Test
-    fun `GET scooters returns all scooters with their details`() = testApplication {
-        configure()
+    fun `GET returns and filters scooters, and POST only stores valid ones`() = testApplication {
+        configureTestApp()
+        val client = authorizedClient()
 
-        val scooters = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
+        // GET: all scooters, with their details and the derived plate colour
+        val all = client.get("/scooters")
+        assertEquals(HttpStatusCode.OK, all.status)
+        assertEquals(ContentType.Application.Json, all.contentType()?.withoutParameters())
 
-        assertEquals(3, scooters.size)
+        val scooters = Json.decodeFromString<List<ScooterResponse>>(all.bodyAsText())
+        assertEquals(SEEDED, scooters.size)
         val vespa = scooters.first { it.id == 1 }
         assertEquals("Vespa", vespa.brand)
-        assertEquals("Primavera", vespa.model)
         assertEquals(2650.0, vespa.price)
-        assertEquals(45, vespa.maxSpeedKmh)
-    }
+        assertEquals(PlateColor.YELLOW, vespa.plateColor)
+        assertEquals(2.95, vespa.listingFee)
 
-    @Test
-    fun `GET scooters gives blue plate for 25 kmh and yellow plate for 45 kmh`() = testApplication {
-        configure()
+        // GET by id: that scooter, 404 for an id that does not exist, 400 for an id that is not a number
+        val byId = Json.decodeFromString<ScooterResponse>(client.get("/scooters/1").bodyAsText())
+        assertEquals("Vespa", byId.brand)
+        val unknown = client.get("/scooters/99")
+        assertEquals(HttpStatusCode.NotFound, unknown.status)
+        assertEquals(
+            listOf("Scooter not found"),
+            Json.decodeFromString<ValidationErrorResponse>(unknown.bodyAsText()).errors
+        )
+        assertEquals(HttpStatusCode.BadRequest, client.get("/scooters/abc").status)
 
-        val scooters = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
+        // GET with filters: only blue plates up to 1500 euro
+        val filtered = Json.decodeFromString<List<ScooterResponse>>(
+            client.get("/scooters?plateColor=BLUE&maxPrice=1500").bodyAsText()
+        )
+        assertEquals(listOf(2, 3), filtered.map { it.id })
 
-        scooters.forEach { scooter ->
-            val expected = if (scooter.maxSpeedKmh == 25) PlateColor.BLUE else PlateColor.YELLOW
-            assertEquals(expected, scooter.plateColor, "Wrong plate colour for scooter ${scooter.id}")
-        }
-    }
+        // GET with filters that are not valid: 400 with every reason
+        val badFilter = client.get("/scooters?plateColor=RED&maxPrice=cheap")
+        assertEquals(HttpStatusCode.BadRequest, badFilter.status)
+        assertEquals(
+            listOf("plateColor must be one of [BLUE, YELLOW]", "maxPrice must be a number"),
+            Json.decodeFromString<ValidationErrorResponse>(badFilter.bodyAsText()).errors
+        )
 
-    @Test
-    fun `POST scooters creates a scooter with the right plate colour`() = testApplication {
-        configure()
+        // POST without a JSON body: 400, not a server error
+        assertEquals(HttpStatusCode.BadRequest, client.post("/scooters").status)
 
-        val response = client.post("/scooters") {
+        // POST with valid data: 201 and the plate colour derived from the speed class
+        val created = client.post("/scooters") {
             contentType(ContentType.Application.Json)
-            setBody("""{"brand":"Peugeot","model":"Kisbee","year":2022,"price":1750.0,"mileage":2500,"maxSpeedKmh":25}""")
+            setBody(VALID_BODY)
         }
+        assertEquals(HttpStatusCode.Created, created.status)
+        val newScooter = Json.decodeFromString<ScooterResponse>(created.bodyAsText())
+        assertEquals(SEEDED + 1, newScooter.id)
+        assertEquals("Peugeot", newScooter.brand)
+        assertEquals(2.95, newScooter.listingFee)
+        assertEquals(PlateColor.BLUE, newScooter.plateColor)
 
-        assertEquals(HttpStatusCode.Created, response.status)
-        val scooter = Json.decodeFromString<ScooterResponse>(response.bodyAsText())
-        assertEquals(4, scooter.id)
-        assertEquals("Peugeot", scooter.brand)
-        assertEquals(PlateColor.BLUE, scooter.plateColor)
-    }
-
-    @Test
-    fun `POST scooters with a speed other than 25 or 45 returns 400`() = testApplication {
-        configure()
-
-        val response = client.post("/scooters") {
+        // POST with an impossible speed class: 400 with the reason, and nothing is stored
+        val rejected = client.post("/scooters") {
             contentType(ContentType.Application.Json)
-            setBody("""{"brand":"Peugeot","model":"Kisbee","year":2022,"price":1750.0,"mileage":2500,"maxSpeedKmh":80}""")
+            setBody(INVALID_SPEED_BODY)
         }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        val scooters = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
-        assertEquals(3, scooters.size, "Invalid scooter must not be saved")
+        assertEquals(HttpStatusCode.BadRequest, rejected.status)
+        assertEquals(
+            listOf("maxSpeedKmh must be one of [25, 45], was 80"),
+            Json.decodeFromString<ValidationErrorResponse>(rejected.bodyAsText()).errors
+        )
+        val afterPost = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
+        assertEquals(SEEDED + 1, afterPost.size, "an invalid scooter must not be saved")
     }
 
     @Test
-    fun `DELETE scooters removes the scooter and returns 404 for an unknown id`() = testApplication {
-        configure()
+    fun `PUT replaces and DELETE removes a scooter, both giving 404 for an unknown id`() = testApplication {
+        configureTestApp()
+        val client = authorizedClient()
 
+        // PUT on an existing scooter: 200, replaced in place, no extra listing
+        val replaced = client.put("/scooters/1") {
+            contentType(ContentType.Application.Json)
+            setBody(VALID_BODY)
+        }
+        assertEquals(HttpStatusCode.OK, replaced.status)
+        val updated = Json.decodeFromString<ScooterResponse>(replaced.bodyAsText())
+        assertEquals(1, updated.id)
+        assertEquals("Peugeot", updated.brand)
+        assertEquals(2.95, updated.listingFee)
+        assertEquals(PlateColor.BLUE, updated.plateColor)
+
+        val afterPut = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
+        assertEquals(SEEDED, afterPut.size, "an update must not add a scooter")
+        assertEquals("Peugeot", afterPut.first { it.id == 1 }.brand)
+
+        // PUT with an impossible speed class: 400 with the reason, and the scooter stays unchanged
+        val rejected = client.put("/scooters/1") {
+            contentType(ContentType.Application.Json)
+            setBody(INVALID_SPEED_BODY)
+        }
+        assertEquals(HttpStatusCode.BadRequest, rejected.status)
+        assertEquals(
+            listOf("maxSpeedKmh must be one of [25, 45], was 80"),
+            Json.decodeFromString<ValidationErrorResponse>(rejected.bodyAsText()).errors
+        )
+        val unchanged = Json.decodeFromString<ScooterResponse>(client.get("/scooters/1").bodyAsText())
+        assertEquals(25, unchanged.maxSpeedKmh, "an invalid update must not be saved")
+
+        // PUT on an id that does not exist: 404
+        val unknownPut = client.put("/scooters/99") {
+            contentType(ContentType.Application.Json)
+            setBody(VALID_BODY)
+        }
+        assertEquals(HttpStatusCode.NotFound, unknownPut.status)
+
+        // DELETE on an existing scooter: 204 and really gone
         assertEquals(HttpStatusCode.NoContent, client.delete("/scooters/1").status)
-        val scooters = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
-        assertTrue(scooters.none { it.id == 1 })
+        val afterDelete = Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters").bodyAsText())
+        assertTrue(afterDelete.none { it.id == 1 }, "the scooter should be gone")
+        assertEquals(SEEDED - 1, afterDelete.size)
 
+        // DELETE on an id that does not exist: 404
         assertEquals(HttpStatusCode.NotFound, client.delete("/scooters/99").status)
+
+        // DELETE on an id that is not a number: 400
+        assertEquals(HttpStatusCode.BadRequest, client.delete("/scooters/abc").status)
+    }
+
+    @Test
+    fun `every filter works on its own and combined, and invalid filters give 400`() = testApplication {
+        configureTestApp()
+
+        suspend fun ids(query: String) =
+            Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters?$query").bodyAsText()).map { it.id }
+
+        // Search: on brand, model or both, not case sensitive; empty search is ignored
+        assertEquals(listOf(2), ids("search=ZIP"))
+        assertEquals(listOf(2), ids("search=piaggio%20zip"))
+        assertEquals(SEEDED, ids("search=%20").size)
+        assertEquals(emptyList(), ids("search=honda"))
+
+        // Choice filter, not case sensitive
+        assertEquals(listOf(1, 4, 6), ids("plateColor=yellow"))
+
+        // Limits include the value itself
+        assertEquals(listOf(2, 3), ids("maxPrice=1395"))
+        assertEquals(listOf(4, 5), ids("maxMileage=2500"))
+
+        // Combined: a scooter must pass every filter
+        assertEquals(listOf(4), ids("plateColor=YELLOW&maxPrice=2000&maxMileage=5000"))
+
+        // The plate colours for the dropdown
+        assertEquals("""["BLUE","YELLOW"]""", client.get("/scooters/plate-colors").bodyAsText())
+
+        // Invalid values: 400 with every reason
+        val rejected = client.get("/scooters?plateColor=RED&maxMileage=far")
+        assertEquals(HttpStatusCode.BadRequest, rejected.status)
+        assertEquals(
+            listOf("plateColor must be one of [BLUE, YELLOW]", "maxMileage must be a whole number"),
+            Json.decodeFromString<ValidationErrorResponse>(rejected.bodyAsText()).errors
+        )
     }
 }
 ```
 
-**Wat is een test?** Code die **automatisch controleert** of andere code goed werkt. Deze tests doen de app na: ze sturen verzoeken naar de server en controleren de antwoorden. In het plan van aanpak heten ze **integratietesten**, omdat alle onderdelen samen worden getest (loket, magazijn, model en verpakking).
+| # | Test | Wat wordt gecontroleerd |
+|---|---|---|
+| 1 | `GET returns and filters scooters, and POST only stores valid ones` | lijst, filters, 404 en 400; een goede scooter krijgt 201 en id 7; 80 km/u wordt niet opgeslagen |
+| 2 | `PUT replaces and DELETE removes a scooter, ...` | wijzigen en wissen, ook 404 en 400 |
+| 3 | `every filter works on its own and combined, ...` | elk filter, grenswaarden en ongeldige waarden |
 
-**Algemene uitleg:**
+- `configureTestApp()` → een **testserver in het geheugen** met een eigen, lege database. De echte server hoeft niet aan te staan.
+- `val client = authorizedClient()` → een nep-app die **ingelogd** is als de voorbeeldverkoper Sanne.
 
-| Code | Betekenis |
-|---|---|
-| `class ScooterRoutesTest` | Een groep tests |
-| `@Test` | Label: "dit is een test" |
-| `` fun `GET scooters returns 200 with JSON`() `` | Met backticks (`` ` ``) mag de naam spaties bevatten, zodat hij leest als een zin |
-| `testApplication { ... }` | Start een **testversie van de server in het geheugen**. De echte server hoeft niet aan te staan en er wordt geen poort gebruikt. |
-| `configure()` | Laad de instellingen uit `application.yaml`, zodat de testserver precies zo is ingesteld als de echte |
-| `client` | Een nep-app die verzoeken stuurt |
-| `assertEquals(verwacht, echt)` | "Controleer dat deze twee gelijk zijn." Zo niet, dan **faalt** de test. |
-| `assertTrue(...)` | "Controleer dat dit waar is." |
-| `Json.decodeFromString<...>(tekst)` | Zet JSON-tekst om naar Kotlin-objecten |
-| `bodyAsText()` | De inhoud van het antwoord als tekst |
+De unittests staan in `ScooterTest.kt`: die testen alleen de klasse `Scooter`, zonder server en zonder database.
 
-> Elke test start een **nieuwe** testserver met een **vers magazijn** (weer 3 scooters). Daarom krijgt een nieuwe scooter in test 4 nummer 4, ook al is in test 6 scooter 1 verwijderd.
-
-**De 6 tests één voor één:**
-
-| # | Test | Wat het doet | Wat het controleert |
-|---|---|---|---|
-| 1 | `GET scooters returns 200 with JSON` | Vraagt `/scooters` op | Statuscode **200 OK** en het antwoord is **JSON**. (`withoutParameters()` haalt de toevoeging `; charset=UTF-8` weg.) |
-| 2 | `GET scooters returns all scooters with their details` | Vraagt `/scooters` op en zet de JSON om naar objecten | Er zijn **3** scooters en scooter 1 is een **Vespa Primavera** van **2650.0** met **45** km/u. `first { it.id == 1 }` zoekt de eerste scooter met nummer 1. |
-| 3 | `GET scooters gives blue plate for 25 kmh and yellow plate for 45 kmh` | Loopt met `forEach` langs elke scooter | Bij 25 km/u moet het kenteken **BLUE** zijn, anders **YELLOW** |
-| 4 | `POST scooters creates a scooter with the right plate colour` | Plaatst een Peugeot Kisbee van 25 km/u | Statuscode **201 Created**, nummer **4**, merk **Peugeot**, kenteken **BLUE** |
-| 5 | `POST scooters with a speed other than 25 or 45 returns 400` | Plaatst een scooter van **80** km/u | Statuscode **400 Bad Request**, en er zijn nog steeds **3** scooters (de foute is niet opgeslagen) |
-| 6 | `DELETE scooters removes the scooter and returns 404 for an unknown id` | Verwijdert scooter 1, daarna scooter 99 | Scooter 1: **204 No Content** en hij is echt weg (`none { it.id == 1 }`). Scooter 99: **404 Not Found**. |
-
-**Nog een paar dingen uit de tests:**
-
-- `client.post("/scooters") { ... }` → stuur een POST-verzoek. Tussen `{ }` stel je het verzoek in:
-  - `contentType(ContentType.Application.Json)` → "wat ik stuur is JSON".
-  - `setBody("""...""")` → de inhoud. `"""` is een **raw string**: daarin hoef je de aanhalingstekens van JSON niet apart te markeren.
-- `if (...) PlateColor.BLUE else PlateColor.YELLOW` → in Kotlin geeft een `if` een **waarde** terug.
-- `"... ${scooter.id}"` → zet een waarde in de tekst. Gebruik `${ }` als het meer is dan één naam.
-
-**Resultaat:** 6 van 6 geslaagd, 0 fouten.
-
-**3 endpoint-tests inleveren?** Kies test **1** (GET), **4** (POST) en **6** (DELETE). Dan heb je elk endpoint één keer getest.
-
-**Tests uitvoeren:**
-- IntelliJ: open het bestand en klik op de groene ▶ naast `class ScooterRoutesTest`.
-- Terminal: `sh ./gradlew test --tests "nl.vlugverkoop.ScooterRoutesTest"`
-- Alle tests: `sh ./gradlew test`
-
----
-
-### 5.9 `requests.http` – met de hand testen
-
-**Pad:** `requests.http` (in de hoofdmap). Het auto-gedeelte is van Jawad, het scooter-gedeelte hebben wij toegevoegd:
-
-```http
-### Get all scooters
-GET http://127.0.0.1:8080/scooters
-
-### Delete scooter with id 1
-DELETE http://127.0.0.1:8080/scooters/1
-
-### Delete a scooter that does not exist
-DELETE http://127.0.0.1:8080/scooters/99
-
-### Create a new scooter (45 km/h → yellow plate)
-POST http://127.0.0.1:8080/scooters
-Content-Type: application/json
-
-{
-  "brand": "Peugeot",
-  "model": "Kisbee",
-  "year": 2022,
-  "price": 1750.0,
-  "mileage": 2500,
-  "maxSpeedKmh": 45
-}
-
-### Create a scooter with an invalid speed (gives 400 Bad Request)
-POST http://127.0.0.1:8080/scooters
-Content-Type: application/json
-
-{
-  "brand": "Peugeot",
-  "model": "Kisbee",
-  "year": 2022,
-  "price": 1750.0,
-  "mileage": 2500,
-  "maxSpeedKmh": 80
-}
+```sh
+sh ./gradlew test --tests "nl.vlugverkoop.Scooter*"
 ```
 
-**Uitleg:**
-- Dit is een bestand voor de **HTTP-client van IntelliJ**. Hiermee stuur je verzoeken naar je **draaiende** server.
-- `###` → begin van een nieuw verzoek, met een titel.
-- `GET` / `POST` / `DELETE` + adres → wat je wilt doen.
-- `Content-Type: application/json` → "wat ik stuur is JSON".
-- Na een lege regel volgt de inhoud (de JSON).
+### 5.11 `requests.http` – met de hand testen
 
-**Gebruiken:**
-1. Start de server (`sh ./gradlew run` of de groene ▶ bij `main.kt`).
-2. Open `requests.http`.
-3. Klik op de groene ▶ naast een verzoek.
-4. Onderaan zie je het antwoord.
-
-> Een browser kan alleen **GET**. Voor POST en DELETE heb je dit bestand nodig (of een programma zoals Postman).
+1. Zet `JWT_SECRET` (zie README) en start de server: `sh ./gradlew run --args="-P:database.reset=true"`.
+2. Open `requests.http` en voer eerst de twee **login**-verzoeken uit. Het token wordt bewaard.
+3. Klik op de groene ▶ naast een scooterverzoek. Scooter 1 en 2 kun je wijzigen; 3 tot en met 6 horen bij een advertentie.
 
 ---
 
@@ -985,11 +1019,14 @@ Content-Type: application/json
 | Code | Naam | Betekenis | Wanneer bij scooters |
 |---|---|---|---|
 | **200** | OK | Gelukt, hier zijn de gegevens | `GET /scooters` |
-| **201** | Created | Gelukt, iets nieuws aangemaakt | `POST /scooters` met 25 of 45 km/u |
+| **201** | Created | Iets nieuws aangemaakt | `POST /scooters` |
 | **204** | No Content | Gelukt, niets terug te sturen | `DELETE /scooters/1` |
-| **400** | Bad Request | Foute invoer van de gebruiker | POST met 80 km/u, of DELETE met `/scooters/abc` |
+| **400** | Bad Request | Foute invoer | POST met 80 km/u, of `/scooters/abc` |
+| **401** | Unauthorized | We weten niet wie je bent | POST zonder token |
+| **403** | Forbidden | We weten wie je bent, maar dit mag niet | de advertentie van een ander wijzigen |
 | **404** | Not Found | Bestaat niet | `DELETE /scooters/99` |
-| **500** | Internal Server Error | Er ging iets mis in de server | Als een fout door niemand wordt opgevangen |
+| **409** | Conflict | Botst met de huidige toestand | scooter met advertentie wijzigen |
+| **500** | Internal Server Error | Fout in de server | een fout die niemand opvangt |
 
 Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout van de server**.
 
@@ -999,15 +1036,16 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 
 | Keuze | Waarom |
 |---|---|
-| **De kentekenkleur wordt uitgerekend, niet ingevuld** | Snelheid en kleur horen altijd bij elkaar. Zo kan niemand "45 km/u + blauw" invullen. Een foute combinatie is gewoon onmogelijk. |
-| **Een snelheid die niet 25 of 45 is geeft een fout** | Andere snelheden bestaan niet voor scooters in Nederland. Een fout (`IllegalArgumentException`) voorkomt dat er ooit een foute scooter bestaat. |
-| **`PlateColor` staat in een eigen bestand** | Net als `LicenseCategory` en `MotorcycleStyle` staat de enum in zijn eigen bestand (`PlateColor.kt`). |
-| **Dezelfde opbouw als auto (Jawad)** | Iedereen in het team herkent de structuur meteen, en later is alles makkelijker samen te voegen. |
-| **Aparte Response en Request (DTO's)** | De app krijgt alleen wat hij nodig heeft. Het model kan veranderen zonder dat de app kapotgaat. |
-| **Opslag in het geheugen (lijst)** | Simpel om mee te beginnen. Later komt er een database voor in de plaats, alleen in de repository. |
-| **Fout zelf opvangen in POST (try/catch → 400)** | Anders wordt het 500 (serverfout), terwijl het een fout van de gebruiker is. |
-| **Eerst de scooter maken, dan pas opslaan** | Gaat het maken fout, dan wordt er niets opgeslagen. |
-| **Repository wordt meegegeven aan de routes** | Losse onderdelen zijn makkelijker te testen en te vervangen (Dependency Injection). |
+| **De kentekenkleur wordt uitgerekend** | Snelheid en kleur horen altijd bij elkaar. Een foute combinatie is onmogelijk. |
+| **Snelheid niet 25 of 45 geeft een fout** | Er kan nooit een foute scooter bestaan. |
+| **Twee tabellen (`vehicles` + `scooters`)** | Lijkt op de overerving in Kotlin, geen lege kolommen, en een advertentie kan naar elk voertuig wijzen. |
+| **Eigen nummer per soort** | `/scooters/1` blijft bestaan zoals vroeger. |
+| **H2 in een bestand** | Gegevens blijven na een herstart. Tests gebruiken H2 in het geheugen. |
+| **Aparte Response en Request (DTO's)** | De app krijgt alleen wat hij nodig heeft. |
+| **Wijzigen vraagt om inloggen** | Niemand mag anoniem gegevens veranderen. |
+| **Repository wordt meegegeven aan de routes** | Makkelijk te testen en te vervangen. |
+
+**Bekende beperking:** een scooter zonder advertentie heeft geen eigenaar. Elke ingelogde gebruiker mag hem wijzigen.
 
 ---
 
@@ -1025,6 +1063,9 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 10. **Jawad voegde POST en DELETE toe voor auto's.** Wij deden hetzelfde voor scooters: `CreateScooterRequest`, `add` en `delete` in het magazijn, POST en DELETE in de routes en voorbeelden in `requests.http`. Plus de scooterregel: een foute snelheid geeft 400.
 11. **3 extra tests** (plaatsen, weigeren, verwijderen). Nu 6 in totaal, alle 6 groen.
 12. **Gecommit en gepusht.**
+13. **Later:** PUT, filters en validatie toegevoegd; de tests gegroepeerd tot 3 integratietests en 5 unittests.
+14. **Database (fase 1):** de lijst in het geheugen vervangen door de tabellen `vehicles` en `scooters`.
+15. **Inloggen (fase 2):** POST, PUT en DELETE vragen om een token.
 
 **Commits op GitHub:**
 
@@ -1061,7 +1102,8 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 
 | Bestand | Waarom niet |
 |---|---|
-| `h2.mv.db` | Tijdelijke database die ontstaat als je de server draait (staat nu in `.gitignore` via `*.db`) |
+| `data/` | De database van jouw computer |
+| `.env` | Jouw geheim `JWT_SECRET` |
 | `.idea/claudeCodeEditorTabs.xml` | Jouw persoonlijke instellingen |
 | `.idea/claudeCodeTabState.xml` | Jouw persoonlijke instellingen |
 
@@ -1071,11 +1113,10 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 
 | Punt | Uitleg |
 |---|---|
-| **Eén adres voor alle voertuigen** | Volgens het plan wordt het uiteindelijk `GET /vehicles?type=SCOOTER`. Nu heeft elk voertuig zijn eigen adres (`/cars`, `/scooters`). |
-| **`getType()` en `VehicleType`** | Volgens het plan moet elk voertuig zijn soort kunnen noemen (CAR, MOTORCYCLE, SCOOTER). Dat komt in `Vehicle.kt`, dus het raakt alle voertuigen. |
-| **Database** | Nu staat alles in het geheugen. Later komt er H2 met Exposed (zit al in het project). Dan krijgt ook elk voertuig een eigen nummer, want nu hebben auto 1 en scooter 1 hetzelfde nummer. |
-| **Unit-tests** | Het plan vraagt voor deel 1 ook 3 unit-tests, bijvoorbeeld "een negatieve prijs wordt geweigerd". |
-| **Advertentiekosten** | Betalingen vallen volgens het plan buiten de scope en het brandbook belooft "geen verborgen kosten". Met het team bespreken of `calculateListingFee` eruit moet. |
+| **Reserveringen** | Fase 3: een koper kan een advertentie reserveren. |
+| **Android-app** | Fase 4 en later. |
+| **Advertentiekosten** | Betalingen vallen buiten de scope. Met het team bespreken of `calculateListingFee` eruit moet. |
+| **Eigenaar van losse voertuigen** | Nu mag elke ingelogde gebruiker een voertuig zonder advertentie wijzigen. |
 
 ---
 
@@ -1113,6 +1154,9 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | `requireNotNull(x) { "..." }` | | Is `x` `null`, gooi dan een fout met deze melding |
 | `$naam` / `${...}` | `"was $maxSpeedKmh"` | Een waarde in een tekst zetten |
 | `"""..."""` | `"""{"a":1}"""` | Raw string: tekst waarin `"` gewoon mag |
+| `suspend` | `suspend fun getAll()` | Functie die mag pauzeren zonder de thread te blokkeren |
+| transactie | `database.query { }` | Alles erin lukt samen, of helemaal niet |
+| `sealed interface` | `sealed interface VehicleResponse` | De compiler kent alle soorten die erbij horen |
 | `try { } catch (e: ...) { }` | | Probeer iets. Gaat het fout, doe dan dit. |
 | `return@post` | | Stop het `post { }`-blok |
 | `if ... else` | `if (a) X else Y` | Keuze. In Kotlin geeft `if` ook een waarde terug. |
@@ -1135,6 +1179,7 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | `route("/scooters") { }` | Groep adressen die met `/scooters` beginnen |
 | `get { }` / `post { }` / `delete("/{id}") { }` | Wat er gebeurt bij dat soort verzoek |
 | `call` | Het huidige verzoek en antwoord |
+| `authenticate(AUTH_JWT) { }` | Alleen met een geldig token |
 | `call.receive<T>()` | Lees de JSON van de app in als object van type T |
 | `call.respond(x)` | Stuur een antwoord (automatisch als JSON) |
 | `call.respond(HttpStatusCode.X, y)` | Stuur een antwoord met een bepaalde statuscode |
@@ -1171,13 +1216,13 @@ Probeer eerst zelf te antwoorden. De antwoorden staan eronder.
 7. Wat doet `requireNotNull`?
 8. Wat is het verschil tussen `Scooter` en `ScooterResponse`?
 9. Waarom staan `id` en `plateColor` niet in `CreateScooterRequest`?
-10. Hoe bepaalt het magazijn het nummer van een nieuwe scooter?
+10. Wie bepaalt het nummer van een nieuwe scooter?
 11. Waarom wordt een scooter met 80 km/u nooit opgeslagen?
-12. Welke drie endpoints heeft de scooter, en welke statuscodes geven ze?
-13. Waarom vangen we in POST de fout zelf op met `try/catch`?
+12. Welke endpoints heeft de scooter, en welke vragen om inloggen?
+13. Waarom vangen we de fout van de constructor zelf op?
 14. Wat betekent `?.` en wat betekent `?:`?
 15. Wat doet `testApplication`, en moet de echte server daarvoor aanstaan?
-16. Waarom krijgt de nieuwe scooter in de POST-test nummer 4?
+16. Waarom heeft een scooter twee nummers?
 17. Wat is het verschil tussen een integratietest en een unit-test?
 18. Wat doe je als `git pull` zegt dat je "unstaged changes" hebt?
 19. Wat doe je als de browser "HTTP header is larger than 8192 bytes" geeft?
@@ -1188,19 +1233,19 @@ Probeer eerst zelf te antwoorden. De antwoorden staan eronder.
 1. `Vehicle` is de **algemene basisklasse** met wat elk voertuig heeft. `Scooter` **erft** daarvan en voegt snelheid en kentekenkleur toe.
 2. Omdat `Vehicle` **abstract** is. Het is alleen een basis voor Car, Motorcycle en Scooter.
 3. `maxSpeedKmh` (snelheid) en `plateColor` (kentekenkleur).
-4. Het gaat **fout**: `requireNotNull` gooit een `IllegalArgumentException` met *"Speed class must be 25 or 45 km/h, was 80"*.
+4. Het gaat **fout**: `requireNotNull` gooit een `IllegalArgumentException` met *"maxSpeedKmh must be one of [25, 45], was 80"*.
 5. Omdat de kleur altijd bij de snelheid hoort. Door hem uit te rekenen kan er nooit een foute combinatie ontstaan.
 6. Een vaste keuzelijst. `PlateColor` heeft `BLUE(25)` en `YELLOW(45)`.
 7. Controleert dat iets niet `null` is. Is het wel `null`, dan geeft het een fout met de meegegeven melding.
-8. `Scooter` is het **model** dat de server zelf gebruikt. `ScooterResponse` is de **verpakking** (DTO) die naar de app gaat, met `@Serializable` voor JSON en met `listingFee` erbij.
+8. `Scooter` is het **model** dat de server zelf gebruikt. `ScooterResponse` is de **verpakking** (DTO) die naar de app gaat, met `listingFee` en `estimatedValue` erbij.
 9. Het `id` geeft de **server**, en de `plateColor` rekent de **scooter zelf** uit.
-10. Hoogste nummer + 1 (`maxOfOrNull { it.id } ?: 0` plus 1). Bij een lege lijst wordt het 1.
+10. De **database**. Die geeft elk nummer maar één keer, ook bij twee aanvragen tegelijk.
 11. Omdat de scooter eerst wordt **gemaakt** en daarna pas **opgeslagen**. Bij 80 gaat het maken al fout, dus het opslaan gebeurt nooit.
-12. `GET /scooters` → 200. `POST /scooters` → 201, of 400 bij een foute snelheid. `DELETE /scooters/{id}` → 204, 404 als het nummer niet bestaat, of 400 als het geen getal is.
-13. Anders maakt `StatusPages` er een **500** (serverfout) van, terwijl het een fout van de **gebruiker** is. Dat hoort een **400** te zijn.
+12. `GET /scooters`, `GET /scooters/{id}` en `GET /scooters/plate-colors` zijn open. `POST`, `PUT` en `DELETE` vragen om een token.
+13. Anders wordt het een **500** (serverfout), terwijl het een fout van de **gebruiker** is. Dat hoort een **400** te zijn.
 14. `?.` = **safe call**: alleen uitvoeren als het niet `null` is. `?:` = **Elvis**: is het `null`, gebruik dan de waarde rechts.
 15. Het start een **testserver in het geheugen**. De echte server hoeft **niet** aan te staan.
-16. Elke test begint met een vers magazijn met scooter 1, 2 en 3. Het hoogste nummer is 3, dus de nieuwe wordt 4.
+16. `scooters.id` is het nummer in `/scooters/{id}`, zodat elke soort vanaf 1 telt. `vehicles.id` is het nummer waarmee de rest van de database (zoals een advertentie) naar een voertuig wijst, van welke soort ook.
 17. Een **integratietest** test meerdere onderdelen samen (loket, magazijn, model, verpakking). Een **unit-test** test één klein stukje apart, bijvoorbeeld alleen de klasse `Scooter`.
 18. `git pull --autostash` gebruiken, of eerst je wijzigingen committen.
 19. `http://127.0.0.1:8080` gebruiken in plaats van `localhost`, of een incognitovenster.
