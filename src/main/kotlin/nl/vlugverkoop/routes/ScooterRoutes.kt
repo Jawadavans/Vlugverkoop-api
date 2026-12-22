@@ -1,6 +1,7 @@
 package nl.vlugverkoop.routes
 
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -15,6 +16,7 @@ import nl.vlugverkoop.dto.toScooter
 import nl.vlugverkoop.model.PlateColor
 import nl.vlugverkoop.model.Scooter
 import nl.vlugverkoop.repository.ScooterRepository
+import nl.vlugverkoop.security.AUTH_JWT
 
 private const val INVALID_BODY = "request body must be valid scooter JSON"
 private const val SCOOTER_NOT_FOUND = "Scooter not found"
@@ -23,6 +25,7 @@ private const val SCOOTER_NOT_FOUND = "Scooter not found"
  * All endpoints for scooters.
  *
  * Error handling:
+ * - 401 Unauthorized: a POST, PUT or DELETE without logging in.
  * - 404 Not Found: the scooter does not exist (body is a [ValidationErrorResponse]).
  * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
  * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
@@ -74,68 +77,71 @@ fun Route.scooterRoutes(repository: ScooterRepository) {
             call.respond(scooter.toResponse())
         }
 
-        // POST /scooters → places a new listing
-        post {
-            val request = call.receiveOrNull<CreateScooterRequest>()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@post
+        // Changing data requires logging in; reading does not
+        authenticate(AUTH_JWT) {
+            // POST /scooters → adds a scooter that has no listing
+            post {
+                val request = call.receiveOrNull<CreateScooterRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@post
+                }
+
+                val (scooter, errors) = request.validated(NEW_ID)
+                if (scooter == null || errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@post
+                }
+
+                val stored = repository.add(scooter)
+                call.respond(HttpStatusCode.Created, stored.toResponse())
             }
 
-            val (scooter, errors) = request.validated(NEW_ID)
-            if (scooter == null || errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@post
+            // PUT /scooters/{id} → replaces a scooter without a listing
+            put("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@put
+                }
+
+                if (repository.getById(id) == null) {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                    return@put
+                }
+
+                val request = call.receiveOrNull<CreateScooterRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@put
+                }
+
+                val (scooter, errors) = request.validated(id)
+                if (scooter == null || errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@put
+                }
+
+                if (repository.update(scooter)) {
+                    call.respond(scooter.toResponse())
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                }
             }
 
-            val stored = repository.add(scooter)
-            call.respond(HttpStatusCode.Created, stored.toResponse())
-        }
+            // DELETE /scooters/{id} → removes a scooter without a listing
+            delete("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@delete
+                }
 
-        // PUT /scooters/{id} → replaces an existing listing, for example after a price change
-        put("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@put
-            }
-
-            if (repository.getById(id) == null) {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
-                return@put
-            }
-
-            val request = call.receiveOrNull<CreateScooterRequest>()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@put
-            }
-
-            val (scooter, errors) = request.validated(id)
-            if (scooter == null || errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@put
-            }
-
-            if (repository.update(scooter)) {
-                call.respond(scooter.toResponse())
-            } else {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
-            }
-        }
-
-        // DELETE /scooters/{id} → removes a listing
-        delete("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@delete
-            }
-
-            if (repository.delete(id)) {
-                call.respond(HttpStatusCode.NoContent)
-            } else {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                if (repository.delete(id)) {
+                    call.respond(HttpStatusCode.NoContent)
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(SCOOTER_NOT_FOUND)))
+                }
             }
         }
     }

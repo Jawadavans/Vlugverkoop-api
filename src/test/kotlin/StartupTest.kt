@@ -18,7 +18,11 @@ class StartupTest {
         assertEquals(HttpStatusCode.OK, client.get("/openapi").status)
 
         val document = client.get("/openapi/documentation.yaml").bodyAsText()
-        for (expected in listOf("VlugVerkoop API", "/listings/{id}", "/cars/{id}", "/scooters/{id}/price-indication")) {
+        for (expected in listOf(
+            "VlugVerkoop API",
+            "/listings/{id}", "/cars/{id}", "/scooters/{id}/price-indication",
+            "/auth/register", "/auth/login", "/me"
+        )) {
             assertTrue(expected in document, "$expected is missing in the API description")
         }
     }

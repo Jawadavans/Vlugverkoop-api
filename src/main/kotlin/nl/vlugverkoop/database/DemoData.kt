@@ -11,6 +11,9 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 
+/** The password of the three demo sellers. Only for trying the app on your own computer. */
+const val DEMO_PASSWORD = "demo-password"
+
 /**
  * Fills an empty database: districts, three made-up sellers, six vehicles of every type and
  * listings for number 3 to 6 of each type. Number 1 and 2 stay unlisted, so the vehicle
@@ -18,13 +21,14 @@ import org.jetbrains.exposed.v1.jdbc.insertAndGetId
  *
  * Must run inside a transaction.
  */
-fun insertDemoData() {
+fun insertDemoData(demoPasswordHash: String) {
     insertDistricts()
 
     val sellers = listOf("Sanne", "Daan", "Noor").map { name ->
         Users.insertAndGetId {
             it[email] = "${name.lowercase()}@example.com"
             it[displayName] = name
+            it[passwordHash] = demoPasswordHash
         }
     }
 
@@ -36,14 +40,7 @@ fun insertDemoData() {
         Car(0, "Volkswagen", "Polo", 2021, 17250.0, 31000, 5),
         Car(0, "Peugeot", "208", 2015, 6950.0, 135000, 3),
         Car(0, "Tesla", "Model 3", 2022, 34900.0, 48000, 4)
-    ).map { car ->
-        insertVehicle(car, VehicleType.CAR).also { vehicleId ->
-            Cars.insert {
-                it[Cars.vehicleId] = vehicleId
-                it[doors] = car.doors
-            }
-        }
-    }
+    ).map { insertVehicle(it) }
 
     val scooters = listOf(
         Scooter(0, "Vespa", "Primavera", 2021, 2650.0, 4200, 45),
@@ -52,14 +49,7 @@ fun insertDemoData() {
         Scooter(0, "Peugeot", "Kisbee", 2022, 1750.0, 2500, 45),
         Scooter(0, "Yamaha", "Neo's", 2023, 2995.0, 900, 25),
         Scooter(0, "SYM", "Fiddle IV", 2021, 1895.0, 7400, 45)
-    ).map { scooter ->
-        insertVehicle(scooter, VehicleType.SCOOTER).also { vehicleId ->
-            Scooters.insert {
-                it[Scooters.vehicleId] = vehicleId
-                it[maxSpeedKmh] = scooter.maxSpeedKmh
-            }
-        }
-    }
+    ).map { insertVehicle(it) }
 
     val motorcycles = listOf(
         Motorcycle(0, "Yamaha", "MT-07", 2019, 6450.0, 18200, 689, 35, MotorcycleStyle.NAKED, LicenseCategory.A2),
@@ -71,17 +61,7 @@ fun insertDemoData() {
             0, "Harley-Davidson", "Street Bob", 2018, 12450.0, 21000, 1746, 64,
             MotorcycleStyle.CHOPPER, LicenseCategory.A
         )
-    ).map { motorcycle ->
-        insertVehicle(motorcycle, VehicleType.MOTORCYCLE).also { vehicleId ->
-            Motorcycles.insert {
-                it[Motorcycles.vehicleId] = vehicleId
-                it[engineCc] = motorcycle.engineCc
-                it[powerKw] = motorcycle.powerKw
-                it[style] = motorcycle.style
-                it[licenseCategory] = motorcycle.licenseCategory
-            }
-        }
-    }
+    ).map { insertVehicle(it) }
 
     // Numbers 3 to 6 of every type get a listing
     val listed: List<EntityID<Int>> = cars.drop(2) + scooters.drop(2) + motorcycles.drop(2)

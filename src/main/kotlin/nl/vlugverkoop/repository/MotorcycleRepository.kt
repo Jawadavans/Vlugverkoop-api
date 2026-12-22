@@ -11,13 +11,10 @@ import nl.vlugverkoop.database.updateVehicle
 import nl.vlugverkoop.model.LicenseCategory
 import nl.vlugverkoop.model.Motorcycle
 import nl.vlugverkoop.model.MotorcycleStyle
-import nl.vlugverkoop.model.VehicleType
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 
 /**
  * Stores motorcycles in the database: the shared part in [Vehicles], the rest in [Motorcycles].
@@ -63,15 +60,8 @@ class MotorcycleRepository(private val database: Database) {
 
     /** Stores a new motorcycle and returns it with the id the database gave it. The id of [motorcycle] is ignored. */
     suspend fun add(motorcycle: Motorcycle): Motorcycle = database.query {
-        val vehicleId = insertVehicle(motorcycle, VehicleType.MOTORCYCLE)
-        val id = Motorcycles.insertAndGetId {
-            it[Motorcycles.vehicleId] = vehicleId
-            it[engineCc] = motorcycle.engineCc
-            it[powerKw] = motorcycle.powerKw
-            it[style] = motorcycle.style
-            it[licenseCategory] = motorcycle.licenseCategory
-        }
-        checkNotNull(findById(id.value))
+        val vehicleId = insertVehicle(motorcycle)
+        (Motorcycles innerJoin Vehicles).selectAll().where { Vehicles.id eq vehicleId }.single().toMotorcycle()
     }
 
     /**
@@ -84,12 +74,6 @@ class MotorcycleRepository(private val database: Database) {
         val vehicleId = findVehicleId(motorcycle.id) ?: return@query false
         requireNotListed(vehicleId)
         updateVehicle(vehicleId, motorcycle)
-        Motorcycles.update({ Motorcycles.id eq motorcycle.id }) {
-            it[engineCc] = motorcycle.engineCc
-            it[powerKw] = motorcycle.powerKw
-            it[style] = motorcycle.style
-            it[licenseCategory] = motorcycle.licenseCategory
-        }
         true
     }
 

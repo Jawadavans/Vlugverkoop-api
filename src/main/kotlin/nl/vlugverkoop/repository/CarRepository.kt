@@ -9,13 +9,10 @@ import nl.vlugverkoop.database.requireNotListed
 import nl.vlugverkoop.database.toCar
 import nl.vlugverkoop.database.updateVehicle
 import nl.vlugverkoop.model.Car
-import nl.vlugverkoop.model.VehicleType
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 
 /**
  * Stores cars in the database: the shared part in [Vehicles], the rest in [Cars].
@@ -52,12 +49,8 @@ class CarRepository(private val database: Database) {
 
     /** Stores a new car and returns it with the id the database gave it. The id of [car] is ignored. */
     suspend fun add(car: Car): Car = database.query {
-        val vehicleId = insertVehicle(car, VehicleType.CAR)
-        val id = Cars.insertAndGetId {
-            it[Cars.vehicleId] = vehicleId
-            it[doors] = car.doors
-        }
-        checkNotNull(findById(id.value))
+        val vehicleId = insertVehicle(car)
+        (Cars innerJoin Vehicles).selectAll().where { Vehicles.id eq vehicleId }.single().toCar()
     }
 
     /**
@@ -70,9 +63,6 @@ class CarRepository(private val database: Database) {
         val vehicleId = findVehicleId(car.id) ?: return@query false
         requireNotListed(vehicleId)
         updateVehicle(vehicleId, car)
-        Cars.update({ Cars.id eq car.id }) {
-            it[doors] = car.doors
-        }
         true
     }
 

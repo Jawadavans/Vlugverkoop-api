@@ -2,6 +2,8 @@ package nl.vlugverkoop.database
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nl.vlugverkoop.security.PasswordHasher
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
@@ -15,8 +17,9 @@ private const val H2_DRIVER = "org.h2.Driver"
  *
  * @param url JDBC address, for example a file (kept after a restart) or memory (for tests).
  * @param reset true throws away all data first, so the demo can start over.
+ * @param passwords hashes the password of the demo sellers.
  */
-fun connectDatabase(url: String, reset: Boolean): Database {
+fun connectDatabase(url: String, reset: Boolean, passwords: PasswordHasher): Database {
     val database = Database.connect(url, driver = H2_DRIVER)
     transaction(database) {
         if (reset) {
@@ -24,12 +27,28 @@ fun connectDatabase(url: String, reset: Boolean): Database {
         }
         SchemaUtils.create(*allTables)
 
+    }
+
+    transaction(database) {
         // Users are only there after the first start, so a deleted vehicle does not come back
-        if (Users.selectAll().empty()) {
-            insertDemoData()
+        if (hasNoUsers()) {
+            insertDemoData(passwords.hashBlocking(DEMO_PASSWORD))
         }
     }
     return database
+}
+
+/**
+ * SchemaUtils.create adds missing tables, but not missing columns. Reading a user shows
+ * whether a database file from an older version is still there.
+ */
+private fun hasNoUsers(): Boolean = try {
+    Users.selectAll().limit(1).toList().isEmpty()
+} catch (e: ExposedSQLException) {
+    throw IllegalStateException(
+        "The database was made by an older version. Start once with -P:database.reset=true " +
+            "(SQL state ${e.sqlState})."
+    )
 }
 
 /**

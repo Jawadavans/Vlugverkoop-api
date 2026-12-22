@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -54,17 +55,40 @@ fun ResultRow.toScooter() = Scooter(
     maxSpeedKmh = this[Scooters.maxSpeedKmh]
 )
 
-/** Stores the shared part of a vehicle and returns the id of the new row. */
-fun insertVehicle(vehicle: Vehicle, type: VehicleType): EntityID<Int> = Vehicles.insertAndGetId {
-    it[Vehicles.type] = type
-    it[brand] = vehicle.brand
-    it[model] = vehicle.model
-    it[year] = vehicle.year
-    it[price] = vehicle.price
-    it[mileage] = vehicle.mileage
+/**
+ * Stores a vehicle in both of its tables: the shared part in [Vehicles], the rest in the table
+ * of its own type. Returns the id in [Vehicles].
+ */
+fun insertVehicle(vehicle: Vehicle): EntityID<Int> {
+    val vehicleId = Vehicles.insertAndGetId {
+        it[type] = typeOf(vehicle)
+        it[brand] = vehicle.brand
+        it[model] = vehicle.model
+        it[year] = vehicle.year
+        it[price] = vehicle.price
+        it[mileage] = vehicle.mileage
+    }
+    when (vehicle) {
+        is Car -> Cars.insert {
+            it[Cars.vehicleId] = vehicleId
+            it[doors] = vehicle.doors
+        }
+        is Motorcycle -> Motorcycles.insert {
+            it[Motorcycles.vehicleId] = vehicleId
+            it[engineCc] = vehicle.engineCc
+            it[powerKw] = vehicle.powerKw
+            it[style] = vehicle.style
+            it[licenseCategory] = vehicle.licenseCategory
+        }
+        is Scooter -> Scooters.insert {
+            it[Scooters.vehicleId] = vehicleId
+            it[maxSpeedKmh] = vehicle.maxSpeedKmh
+        }
+    }
+    return vehicleId
 }
 
-/** Replaces the shared part of a vehicle. */
+/** Replaces both parts of a stored vehicle. The type of [vehicle] must be the stored type. */
 fun updateVehicle(vehicleId: EntityID<Int>, vehicle: Vehicle) {
     Vehicles.update({ Vehicles.id eq vehicleId }) {
         it[brand] = vehicle.brand
@@ -73,6 +97,27 @@ fun updateVehicle(vehicleId: EntityID<Int>, vehicle: Vehicle) {
         it[price] = vehicle.price
         it[mileage] = vehicle.mileage
     }
+    when (vehicle) {
+        is Car -> Cars.update({ Cars.vehicleId eq vehicleId }) {
+            it[doors] = vehicle.doors
+        }
+        is Motorcycle -> Motorcycles.update({ Motorcycles.vehicleId eq vehicleId }) {
+            it[engineCc] = vehicle.engineCc
+            it[powerKw] = vehicle.powerKw
+            it[style] = vehicle.style
+            it[licenseCategory] = vehicle.licenseCategory
+        }
+        is Scooter -> Scooters.update({ Scooters.vehicleId eq vehicleId }) {
+            it[maxSpeedKmh] = vehicle.maxSpeedKmh
+        }
+    }
+}
+
+private fun typeOf(vehicle: Vehicle): VehicleType = when (vehicle) {
+    is Car -> VehicleType.CAR
+    is Motorcycle -> VehicleType.MOTORCYCLE
+    is Scooter -> VehicleType.SCOOTER
+    else -> error("Unknown vehicle type ${vehicle::class.simpleName}")
 }
 
 /** Deletes a vehicle. The database deletes its car, motorcycle or scooter row with it. */

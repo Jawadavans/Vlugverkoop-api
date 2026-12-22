@@ -7,6 +7,8 @@
     <root level="INFO">
         <appender-ref ref="STDOUT"/>
     </root>
+    <!-- Exposed warns about a failed statement including its values, for example a password hash -->
+    <logger name="Exposed" level="ERROR"/>
     <logger name="org.eclipse.jetty" level="INFO"/>
     <logger name="io.netty" level="INFO"/>
 </configuration>

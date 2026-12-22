@@ -16,3 +16,6 @@ data/
 .idea/*
 !.idea/codeStyles/
 *.iml
+
+# Secrets of your own computer
+.env

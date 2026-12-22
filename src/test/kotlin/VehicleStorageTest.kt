@@ -3,7 +3,6 @@ package nl.vlugverkoop
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
-import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -29,11 +28,6 @@ private const val MOTORCYCLE_JSON =
     """{"brand":"Triumph","model":"Trident","year":2022,"price":7250.0,"mileage":3000,
         "engineCc":660,"powerKw":35,"style":"NAKED","licenseCategory":"A2"}"""
 
-private suspend fun HttpClient.postJson(path: String, json: String): HttpResponse = post(path) {
-    contentType(ContentType.Application.Json)
-    setBody(json)
-}
-
 private suspend fun HttpClient.putJson(path: String, json: String): HttpResponse = put(path) {
     contentType(ContentType.Application.Json)
     setBody(json)
@@ -50,6 +44,7 @@ class VehicleStorageTest {
         try {
             testApplication {
                 configureTestApp(url)
+                val client = authorizedClient()
                 assertEquals(HttpStatusCode.Created, client.postJson("/cars", CAR_JSON).status)
                 assertEquals(HttpStatusCode.NoContent, client.delete("/cars/1").status)
             }
@@ -75,6 +70,7 @@ class VehicleStorageTest {
     fun `a vehicle that belongs to a listing cannot be changed or deleted through the old routes`() =
         testApplication {
             configureTestApp()
+            val client = authorizedClient()
 
             val bodies = mapOf("/cars/3" to CAR_JSON, "/scooters/3" to SCOOTER_JSON, "/motorcycles/3" to MOTORCYCLE_JSON)
             for ((path, json) in bodies) {
@@ -95,6 +91,7 @@ class VehicleStorageTest {
     @Test
     fun `every vehicle type numbers its own vehicles, and a number is never used twice`() = testApplication {
         configureTestApp()
+        val client = authorizedClient()
 
         val firstScooter = client.postJson("/scooters", SCOOTER_JSON)
         assertEquals(7, Json.decodeFromString<ScooterResponse>(firstScooter.bodyAsText()).id)
@@ -107,6 +104,7 @@ class VehicleStorageTest {
     @Test
     fun `a brand that does not fit in the database gives 400, not a server error`() = testApplication {
         configureTestApp()
+        val client = authorizedClient()
 
         val longBrand = "x".repeat(51)
         val bodies = mapOf("/cars" to CAR_JSON, "/scooters" to SCOOTER_JSON, "/motorcycles" to MOTORCYCLE_JSON)

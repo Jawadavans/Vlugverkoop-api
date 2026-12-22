@@ -41,6 +41,7 @@ class CarRoutesTest {
     @Test
     fun `GET returns and filters cars, and POST only stores valid ones`() = testApplication {
         configureTestApp()
+        val client = authorizedClient()
 
         // GET: all cars, with their details
         val all = client.get("/cars")
@@ -110,6 +111,7 @@ class CarRoutesTest {
     @Test
     fun `PUT replaces and DELETE removes a car, both giving 404 for an unknown id`() = testApplication {
         configureTestApp()
+        val client = authorizedClient()
 
         // PUT on an existing car: 200, replaced in place, no extra listing
         val replaced = client.put("/cars/1") {

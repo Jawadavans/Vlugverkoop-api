@@ -13,11 +13,13 @@ private const val ENUM_LENGTH = 20
 private const val NAME_LENGTH = 100
 private const val EMAIL_LENGTH = 254
 private const val DISTRICT_CODE_LENGTH = 8
+private const val BCRYPT_HASH_LENGTH = 60
 
-/** Sellers. Phase 2 adds the password hash and registering. */
+/** People with an account. Only the hash of a password is stored, never the password. */
 object Users : IntIdTable("users") {
     val email = varchar("email", EMAIL_LENGTH).uniqueIndex()
     val displayName = varchar("display_name", NAME_LENGTH)
+    val passwordHash = varchar("password_hash", BCRYPT_HASH_LENGTH)
 }
 
 /** A Dutch district ("wijk") with its centre. Other users only ever see the district. */
