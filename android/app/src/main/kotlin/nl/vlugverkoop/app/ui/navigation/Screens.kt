@@ -1,0 +1,39 @@
+package nl.vlugverkoop.app.ui.navigation
+
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/* Every screen of the app is a key on the back stack. Serializable, so it survives rotation. */
+
+@Serializable
+data object LoginKey : NavKey
+
+@Serializable
+data object RegisterKey : NavKey
+
+@Serializable
+data object BrowseKey : NavKey
+
+@Serializable
+data object MyListingsKey : NavKey
+
+@Serializable
+data object ProfileKey : NavKey
+
+@Serializable
+data class DetailKey(val listingId: Int) : NavKey
+
+/** @property listingId null to place a new listing. */
+@Serializable
+data class FormKey(val listingId: Int? = null) : NavKey
+
+/** Goes back, but never removes the last screen: a quick double tap must not empty the stack. */
+fun NavBackStack<NavKey>.back() {
+    if (size > 1) removeLastOrNull()
+}
+
+/** Opens a screen, unless it is already on top (a double tap). */
+fun NavBackStack<NavKey>.open(key: NavKey) {
+    if (lastOrNull() != key) add(key)
+}

@@ -1,0 +1,132 @@
+package nl.vlugverkoop.app.ui.form
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import nl.vlugverkoop.app.R
+import nl.vlugverkoop.app.data.model.MotorcycleStyle
+import nl.vlugverkoop.app.data.model.VehicleType
+import nl.vlugverkoop.app.ui.common.BusyButton
+import nl.vlugverkoop.app.ui.common.ChoiceField
+import nl.vlugverkoop.app.ui.common.FormField
+import nl.vlugverkoop.app.ui.common.LoadableContent
+import nl.vlugverkoop.app.ui.common.ScreenScaffold
+import nl.vlugverkoop.app.ui.common.label
+
+@Composable
+fun ListingFormScreen(
+    state: ListingFormUiState,
+    isNew: Boolean,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onChange: (ListingForm) -> Unit,
+    onSave: () -> Unit,
+    onMessageShown: () -> Unit
+) {
+    ScreenScaffold(
+        title = stringResource(if (isNew) R.string.form_new_title else R.string.form_edit_title),
+        onBack = onBack,
+        message = state.message,
+        onMessageShown = onMessageShown
+    ) { modifier ->
+        LoadableContent(state.data, onRetry, modifier) { data ->
+            val form = state.form
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // The type of an existing listing cannot change
+                if (isNew) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VehicleType.entries.forEach { type ->
+                            FilterChip(
+                                selected = form.type == type,
+                                onClick = { onChange(form.copy(type = type)) },
+                                label = { Text(stringResource(type.label)) }
+                            )
+                        }
+                    }
+                }
+
+                FormField(form.brand, { onChange(form.copy(brand = it)) }, R.string.field_brand,
+                    error = state.errors[Field.BRAND])
+                FormField(form.model, { onChange(form.copy(model = it)) }, R.string.field_model,
+                    error = state.errors[Field.MODEL])
+                FormField(form.year, { onChange(form.copy(year = it)) }, R.string.field_year,
+                    error = state.errors[Field.YEAR], keyboardType = KeyboardType.Number)
+                FormField(form.price, { onChange(form.copy(price = it)) }, R.string.field_price,
+                    error = state.errors[Field.PRICE], keyboardType = KeyboardType.Decimal)
+                FormField(form.mileage, { onChange(form.copy(mileage = it)) }, R.string.field_mileage,
+                    error = state.errors[Field.MILEAGE], keyboardType = KeyboardType.Number)
+
+                TypeFields(form, state.errors, onChange)
+
+                val chosen = data.districts.find { it.code == form.districtCode }
+                val current = data.current?.district
+                ChoiceField(
+                    selectedText = when {
+                        chosen != null -> stringResource(R.string.listing_district, chosen.name, chosen.city)
+                        current != null -> stringResource(R.string.form_keep_district, current.name, current.city)
+                        else -> ""
+                    },
+                    options = data.districts,
+                    optionText = { stringResource(R.string.listing_district, it.name, it.city) },
+                    onSelect = { onChange(form.copy(districtCode = it.code)) },
+                    label = R.string.field_district,
+                    error = state.errors[Field.LOCATION]
+                )
+                Text(stringResource(R.string.form_privacy), style = MaterialTheme.typography.bodySmall)
+
+                BusyButton(stringResource(R.string.action_save), state.busy, onSave)
+            }
+        }
+    }
+}
+
+/** The fields that only one kind of vehicle has. */
+@Composable
+private fun TypeFields(form: ListingForm, errors: Map<Field, Int>, onChange: (ListingForm) -> Unit) {
+    when (form.type) {
+        VehicleType.CAR -> FormField(
+            form.doors, { onChange(form.copy(doors = it)) }, R.string.field_doors,
+            error = errors[Field.DOORS], keyboardType = KeyboardType.Number
+        )
+
+        VehicleType.MOTORCYCLE -> {
+            FormField(form.engineCc, { onChange(form.copy(engineCc = it)) }, R.string.field_engine_cc,
+                error = errors[Field.ENGINE_CC], keyboardType = KeyboardType.Number)
+            FormField(form.powerKw, { onChange(form.copy(powerKw = it)) }, R.string.field_power_kw,
+                error = errors[Field.POWER_KW], keyboardType = KeyboardType.Number)
+            ChoiceField(
+                selectedText = stringResource(form.style.label),
+                options = MotorcycleStyle.entries,
+                optionText = { stringResource(it.label) },
+                onSelect = { onChange(form.copy(style = it)) },
+                label = R.string.field_style
+            )
+            form.license?.let { Text(stringResource(R.string.license_required, it.name)) }
+        }
+
+        VehicleType.SCOOTER -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(25, 45).forEach { speed ->
+                FilterChip(
+                    selected = form.maxSpeedKmh == speed,
+                    onClick = { onChange(form.copy(maxSpeedKmh = speed)) },
+                    label = { Text(stringResource(R.string.speed_value, speed)) }
+                )
+            }
+        }
+    }
+}
