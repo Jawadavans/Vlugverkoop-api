@@ -1,5 +1,6 @@
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.Car
 
@@ -8,6 +9,7 @@ import nl.vlugverkoop.model.Car
  * It has no id: the server decides the id.
  */
 @Serializable
+@SerialName("CAR")
 data class CreateCarRequest(
     val brand: String,
     val model: String,
@@ -15,7 +17,7 @@ data class CreateCarRequest(
     val price: Double,
     val mileage: Int,
     val doors: Int
-)
+) : CreateVehicleRequest
 
 /** Builds a car with the given [id] from this request. */
 fun CreateCarRequest.toCar(id: Int): Car = Car(

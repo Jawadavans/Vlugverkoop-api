@@ -21,7 +21,7 @@ class StartupTest {
         for (expected in listOf(
             "VlugVerkoop API",
             "/listings/{id}", "/cars/{id}", "/scooters/{id}/price-indication",
-            "/auth/register", "/auth/login", "/me"
+            "/auth/register", "/auth/login", "/me", "/me/listings", "/districts"
         )) {
             assertTrue(expected in document, "$expected is missing in the API description")
         }

@@ -43,7 +43,11 @@ class TokenTest {
 
         val answers = listOf(
             client.get("/me"),
-            client.put("/me")
+            client.put("/me"),
+            client.get("/me/listings"),
+            client.post("/listings"),
+            client.put("/listings/1"),
+            client.delete("/listings/1")
         ) + listOf("cars", "scooters", "motorcycles").flatMap {
             listOf(client.post("/$it"), client.put("/$it/1"), client.delete("/$it/1"))
         }
@@ -81,6 +85,8 @@ class TokenTest {
         for ((reason, refusedToken) in refused) {
             val client = clientWithToken(refusedToken)
             assertEquals(HttpStatusCode.Unauthorized, client.get("/me").status, reason)
+            // Also on the route where logging in is optional: a bad token is not ignored
+            assertEquals(HttpStatusCode.Unauthorized, client.get("/listings/1").status, reason)
         }
     }
 

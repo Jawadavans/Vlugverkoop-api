@@ -26,13 +26,18 @@ val testSecret: String = UUID.randomUUID().toString() + UUID.randomUUID()
 /** A new, empty H2 database in memory, so tests never share data or touch the real file. */
 fun newTestDatabaseUrl(): String = "jdbc:h2:mem:${UUID.randomUUID()};DB_CLOSE_DELAY=-1"
 
-/** The settings every test uses instead of those in application.yaml. */
+/**
+ * The settings every test uses instead of those in application.yaml. The PDOK address points
+ * to a closed port on this computer, so no test can ever reach the real service.
+ */
 fun testSettings(databaseUrl: String, reset: Boolean = false): MapApplicationConfig = MapApplicationConfig(
     "database.url" to databaseUrl,
     "database.reset" to reset.toString(),
     "jwt.secret" to testSecret,
     // The lowest cost bcrypt allows, so the tests stay fast
-    "password.cost" to "4"
+    "password.cost" to "4",
+    "pdok.baseUrl" to "http://127.0.0.1:1",
+    "pdok.referer" to "https://vlugverkoop.example/"
 )
 
 /** Loads the application from application.yaml, but with the test settings. */
