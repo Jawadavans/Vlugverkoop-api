@@ -9,6 +9,7 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.SavedSearchRequest
 import nl.vlugverkoop.dto.ValidationErrorResponse
 import nl.vlugverkoop.dto.toResponse
@@ -86,7 +87,7 @@ fun Route.accountExtraRoutes(
             if (errors.isNotEmpty()) return@post call.badRequest(errors)
 
             val id = searches.add(call.userId(), request)
-                ?: return@post call.respond(HttpStatusCode.Conflict, ValidationErrorResponse(listOf(TOO_MANY_SEARCHES)))
+                ?: return@post call.respond(HttpStatusCode.Conflict, ValidationErrorResponse(listOf(TOO_MANY_SEARCHES), ErrorCode.TOO_MANY_SEARCHES))
             val saved = searches.findByUser(call.userId()).first { it.id == id }
             call.respond(HttpStatusCode.Created, saved.toResponse())
         }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
+import nl.vlugverkoop.dto.ErrorCode
 import nl.vlugverkoop.dto.SavedSearchResponse
 import nl.vlugverkoop.model.VehicleType
 import kotlin.test.Test
@@ -88,5 +89,18 @@ class SavedSearchRoutesTest {
         assertEquals(20, statuses.count { it == HttpStatusCode.Created })
         assertEquals(5, statuses.count { it == HttpStatusCode.Conflict })
         assertEquals(20, daan.searches().size)
+        assertEquals(ErrorCode.TOO_MANY_SEARCHES, daan.postJson("/me/searches", "{}").code())
+    }
+
+    @Test
+    fun `a search text fits up to 100 characters`() = testApplication {
+        configureTestApp()
+        val daan = authorizedClient("daan@example.com")
+
+        val fits = daan.postJson("/me/searches", """{"search":"${"a".repeat(100)}"}""")
+        val tooLong = daan.postJson("/me/searches", """{"search":"${"a".repeat(101)}"}""")
+
+        assertEquals(HttpStatusCode.Created, fits.status)
+        assertEquals(HttpStatusCode.BadRequest, tooLong.status)
     }
 }

@@ -30,5 +30,8 @@ enum class ErrorCode {
     WRONG_ROLE,
 
     /** The listing already has the maximum number of photos. */
-    TOO_MANY_PHOTOS
+    TOO_MANY_PHOTOS,
+
+    /** You already keep the maximum number of searches. */
+    TOO_MANY_SEARCHES
 }
