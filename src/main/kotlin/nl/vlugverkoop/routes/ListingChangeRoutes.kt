@@ -19,6 +19,7 @@ import nl.vlugverkoop.location.LocationResolver
 import nl.vlugverkoop.model.Listing
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.repository.ListingRepository
+import nl.vlugverkoop.repository.RemoveResult
 import nl.vlugverkoop.security.AUTH_JWT
 import nl.vlugverkoop.security.userId
 
@@ -27,6 +28,7 @@ private const val NOT_YOUR_LISTING = "only the seller can change or delete this 
 private const val TYPE_CANNOT_CHANGE = "the type of the vehicle cannot change"
 private const val CHANGED_MEANWHILE = "the listing was changed in the meantime, check the new data and try again"
 private const val NOT_AVAILABLE = "only an available listing can be changed"
+private const val CANNOT_REMOVE = "a reserved, sold or withdrawn listing cannot be deleted"
 
 /**
  * Placing, changing and deleting listings. All of it requires logging in, and the seller is
@@ -37,7 +39,7 @@ private const val NOT_AVAILABLE = "only an available listing can be changed"
  * - 401 Unauthorized: not logged in.
  * - 403 Forbidden: logged in, but it is the listing of someone else.
  * - 404 Not Found: the listing does not exist.
- * - 409 Conflict: the listing changed in the meantime, or is not available.
+ * - 409 Conflict: the listing changed in the meantime, or is reserved, sold or withdrawn.
  * - 422 Unprocessable Entity: the district could not be determined from the coordinates.
  */
 fun Route.listingChangeRoutes(repository: ListingRepository, locations: LocationResolver) {
@@ -107,14 +109,21 @@ fun Route.listingChangeRoutes(repository: ListingRepository, locations: Location
                 call.respond(current.toResponse())
             }
 
-            // DELETE /listings/{id} → removes your own listing and its vehicle
+            // DELETE /listings/{id} → removes your own listing; with reservations it is withdrawn
             delete("/{id}") {
                 val listing = call.ownListingOrRespond(repository) ?: return@delete
 
-                if (repository.delete(listing.id)) {
-                    call.respond(HttpStatusCode.NoContent)
-                } else {
-                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(LISTING_NOT_FOUND)))
+                when (repository.remove(listing.id)) {
+                    RemoveResult.REMOVED -> call.respond(HttpStatusCode.NoContent)
+                    RemoveResult.NOT_FOUND ->
+                        call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(LISTING_NOT_FOUND)))
+                    RemoveResult.NOT_AVAILABLE -> call.respond(
+                        HttpStatusCode.Conflict,
+                        ListingConflictResponse(
+                            listOf(CANNOT_REMOVE),
+                            checkNotNull(repository.getById(listing.id)).toResponse()
+                        )
+                    )
                 }
             }
         }

@@ -13,6 +13,7 @@ import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.VehicleType
 import nl.vlugverkoop.repository.DistrictRepository
 import nl.vlugverkoop.repository.ListingRepository
+import nl.vlugverkoop.repository.ReservationRepository
 import nl.vlugverkoop.security.AUTH_JWT
 import nl.vlugverkoop.security.userId
 import nl.vlugverkoop.security.userIdOrNull
@@ -24,11 +25,16 @@ internal const val LISTING_NOT_FOUND = "Listing not found"
  * Placing, changing and removing listings is in [listingChangeRoutes].
  *
  * Error handling:
- * - 404 Not Found: the listing does not exist, or it is withdrawn and you are not the seller.
+ * - 404 Not Found: the listing does not exist, or it is withdrawn and you are not the seller
+ *   and never asked for it.
  * - 400 Bad Request: the id or a filter is not correct.
  * - 401 Unauthorized: /me/listings without logging in, or a token that is not valid.
  */
-fun Route.listingRoutes(repository: ListingRepository, districts: DistrictRepository) {
+fun Route.listingRoutes(
+    repository: ListingRepository,
+    districts: DistrictRepository,
+    reservations: ReservationRepository
+) {
     // GET /districts → the places a seller can pick by hand
     get("/districts") {
         call.respond(districts.getAll().map { it.toResponse() })
@@ -70,7 +76,11 @@ fun Route.listingRoutes(repository: ListingRepository, districts: DistrictReposi
                 }
 
                 val listing = repository.getById(id)
-                if (listing == null || listing.isHiddenFrom(call.userIdOrNull())) {
+                val userId = call.userIdOrNull()
+                // Someone who asked for it before can still look it up in their history
+                val hidden = listing != null && listing.isHiddenFrom(userId) &&
+                    (userId == null || !reservations.hasAsked(listing.id, userId))
+                if (listing == null || hidden) {
                     call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(LISTING_NOT_FOUND)))
                     return@get
                 }
@@ -80,6 +90,6 @@ fun Route.listingRoutes(repository: ListingRepository, districts: DistrictReposi
     }
 }
 
-/** A withdrawn listing only exists for its seller. */
+/** A withdrawn listing does not exist for others. */
 internal fun Listing.isHiddenFrom(userId: Int?): Boolean =
     status == ListingStatus.WITHDRAWN && seller.id != userId

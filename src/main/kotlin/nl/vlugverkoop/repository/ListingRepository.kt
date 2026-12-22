@@ -1,5 +1,6 @@
 package nl.vlugverkoop.repository
 
+import java.time.Clock
 import nl.vlugverkoop.database.Cars
 import nl.vlugverkoop.database.Districts
 import nl.vlugverkoop.database.Listings
@@ -7,9 +8,14 @@ import nl.vlugverkoop.database.Motorcycles
 import nl.vlugverkoop.database.Scooters
 import nl.vlugverkoop.database.Users
 import nl.vlugverkoop.database.Vehicles
+import nl.vlugverkoop.database.changeListingStatus
 import nl.vlugverkoop.database.deleteVehicle
+import nl.vlugverkoop.database.expireDueReservations
+import nl.vlugverkoop.database.findReservationsOfListing
 import nl.vlugverkoop.database.insertVehicle
+import nl.vlugverkoop.database.lockListing
 import nl.vlugverkoop.database.query
+import nl.vlugverkoop.database.rejectOpenRequests
 import nl.vlugverkoop.database.toCar
 import nl.vlugverkoop.database.toMotorcycle
 import nl.vlugverkoop.database.toScooter
@@ -22,11 +28,13 @@ import nl.vlugverkoop.model.Location
 import nl.vlugverkoop.model.Seller
 import nl.vlugverkoop.model.Vehicle
 import nl.vlugverkoop.model.VehicleType
+import nl.vlugverkoop.reservation.TRANSACTION_ATTEMPTS
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -38,8 +46,11 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
+/** What [ListingRepository.remove] did. */
+enum class RemoveResult { REMOVED, NOT_AVAILABLE, NOT_FOUND }
+
 /** Stores listings, and reads them together with their vehicle, seller and district. */
-class ListingRepository(private val database: Database) {
+class ListingRepository(private val database: Database, private val clock: Clock) {
 
     /**
      * Returns the available listings that pass every filter. A filter that is null is skipped.
@@ -57,6 +68,11 @@ class ListingRepository(private val database: Database) {
     /** Returns the listing with this [id], or null when it does not exist. */
     suspend fun getById(id: Int): Listing? = database.query {
         publicListings().andWhere { Listings.id eq id }.singleOrNull()?.toListing()
+    }
+
+    /** The listings with these ids, by id. */
+    suspend fun findByIds(ids: List<Int>): Map<Int, Listing> = database.query {
+        publicListings().andWhere { Listings.id inList ids.distinct() }.map { it.toListing() }.associateBy { it.id }
     }
 
     /** Every listing of this seller, whatever its status. */
@@ -117,13 +133,30 @@ class ListingRepository(private val database: Database) {
             true
         }
 
-    /** Removes a listing and its vehicle. Returns false when the listing did not exist. */
-    suspend fun delete(id: Int): Boolean = database.query {
-        val vehicleId = findVehicleId(id) ?: return@query false
-        // The listing first: the database refuses to delete a vehicle that is still listed
-        Listings.deleteWhere { Listings.id eq id }
-        deleteVehicle(vehicleId)
-        true
+    /**
+     * Takes a listing away. Without reservations the listing and its vehicle are deleted. With
+     * reservations it is only withdrawn, so buyers keep their history; open requests are
+     * rejected. A reserved or sold listing stays as it is.
+     */
+    suspend fun remove(id: Int): RemoveResult = database.query {
+        maxAttempts = TRANSACTION_ATTEMPTS
+        // The same lock as for reservations: no request can come in between
+        val locked = lockListing(id) ?: return@query RemoveResult.NOT_FOUND
+        val listing = expireDueReservations(locked, clock)
+        if (listing.status != ListingStatus.AVAILABLE) {
+            return@query RemoveResult.NOT_AVAILABLE
+        }
+
+        if (findReservationsOfListing(id).isEmpty()) {
+            val vehicleId = checkNotNull(findVehicleId(id))
+            // The listing first: the database refuses to delete a vehicle that is still listed
+            Listings.deleteWhere { Listings.id eq id }
+            deleteVehicle(vehicleId)
+        } else {
+            checkNotNull(changeListingStatus(listing, ListingStatus.WITHDRAWN))
+            rejectOpenRequests(id)
+        }
+        RemoveResult.REMOVED
     }
 
     private fun findVehicleId(listingId: Int) =

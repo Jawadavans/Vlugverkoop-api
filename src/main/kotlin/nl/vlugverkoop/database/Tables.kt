@@ -3,6 +3,7 @@ package nl.vlugverkoop.database
 import nl.vlugverkoop.model.LicenseCategory
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.MotorcycleStyle
+import nl.vlugverkoop.model.ReservationStatus
 import nl.vlugverkoop.model.Vehicle
 import nl.vlugverkoop.model.VehicleType
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -94,5 +95,37 @@ object Listings : IntIdTable("listings") {
     val version = integer("version").default(0)
 }
 
+/**
+ * A buyer's claim on a listing. Rows are never removed: they are the history.
+ *
+ * The last two columns let the database itself guard two rules. A unique index accepts any
+ * number of NULLs, so these columns only hold a value while their rule applies.
+ */
+object Reservations : IntIdTable("reservations") {
+    val listingId = reference("listing_id", Listings)
+    val buyerId = reference("buyer_id", Users)
+    val status = enumerationByName("status", ENUM_LENGTH, ReservationStatus::class)
+
+    /** The price when the buyer asked. The seller may change the listing later. */
+    val price = double("price")
+
+    // Milliseconds since 1970 (UTC): no time zone or summer time can move a deadline
+    val createdAt = long("created_at")
+    val expiresAt = long("expires_at")
+
+    /** Goes up with every change, for optimistic locking. */
+    val version = integer("version").default(0)
+
+    /** The listing id while ACCEPTED, otherwise NULL: at most one ACCEPTED per listing. */
+    val acceptedListingId = integer("accepted_listing_id").nullable().uniqueIndex()
+
+    /** The buyer id while REQUESTED, otherwise NULL: one open request per buyer per listing. */
+    val openBuyerId = integer("open_buyer_id").nullable()
+
+    init {
+        uniqueIndex(listingId, openBuyerId)
+    }
+}
+
 /** Every table, for creating and dropping the schema. */
-val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings)
+val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations)

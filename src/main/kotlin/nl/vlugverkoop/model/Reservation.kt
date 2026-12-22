@@ -40,6 +40,14 @@ data class Reservation(val state: ReservationState, val expiresAt: Instant) {
         return copy(state = state.complete(by))
     }
 
+    /** One of the four actions above, chosen by [action]. */
+    fun perform(action: ReservationAction, by: Role, clock: Clock): Reservation = when (action) {
+        ReservationAction.ACCEPT -> accept(by, clock)
+        ReservationAction.REJECT -> reject(by, clock)
+        ReservationAction.CANCEL -> cancel(by, clock)
+        ReservationAction.COMPLETE -> complete(by, clock)
+    }
+
     /**
      * What the system does: returns the expired reservation when the deadline has passed,
      * and this reservation unchanged otherwise.

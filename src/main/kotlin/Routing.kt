@@ -6,10 +6,13 @@ import nl.vlugverkoop.database.connectDatabase
 import nl.vlugverkoop.location.LocationResolver
 import nl.vlugverkoop.pdok.PdokClient
 import nl.vlugverkoop.rdw.RdwClient
+import nl.vlugverkoop.reservation.ReservationService
+import nl.vlugverkoop.reservation.startExpiryTask
 import nl.vlugverkoop.repository.CarRepository
 import nl.vlugverkoop.repository.DistrictRepository
 import nl.vlugverkoop.repository.ListingRepository
 import nl.vlugverkoop.repository.MotorcycleRepository
+import nl.vlugverkoop.repository.ReservationRepository
 import nl.vlugverkoop.repository.ScooterRepository
 import nl.vlugverkoop.repository.UserRepository
 import nl.vlugverkoop.routes.accountRoutes
@@ -19,14 +22,21 @@ import nl.vlugverkoop.routes.listingRoutes
 import nl.vlugverkoop.routes.motorcycleRoutes
 import nl.vlugverkoop.routes.plateRoutes
 import nl.vlugverkoop.routes.priceIndicationRoutes
+import nl.vlugverkoop.routes.reservationRoutes
 import nl.vlugverkoop.routes.scooterRoutes
 import nl.vlugverkoop.security.PasswordHasher
 import nl.vlugverkoop.security.TokenService
 import nl.vlugverkoop.security.configureSecurity
+import java.time.Clock
+import java.time.ZoneOffset
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 private const val DEFAULT_PASSWORD_COST = 12
 
-/** The module named in application.yaml: the application with the real PDOK. */
+private val EXPIRY_INTERVAL = 1.minutes
+
+/** The module named in application.yaml: the application with the real PDOK and clock. */
 fun Application.configureRouting() {
     configureRoutes(
         PdokClient.create(
@@ -36,8 +46,16 @@ fun Application.configureRouting() {
     )
 }
 
-/** Builds everything. A test calls this with a fake PDOK, so it never uses the real service. */
-fun Application.configureRoutes(pdokClient: PdokClient) {
+/**
+ * Builds everything. A test calls this with a fake PDOK, so it never uses the real service,
+ * and with its own clock, so it can let reservations expire.
+ */
+fun Application.configureRoutes(
+    pdokClient: PdokClient,
+    // Whole milliseconds, because that is what the database stores
+    clock: Clock = Clock.tickMillis(ZoneOffset.UTC),
+    expiryInterval: Duration = EXPIRY_INTERVAL
+) {
     // The secret first: without it the server must not start, and nothing is reset
     val tokens = TokenService(environment.config.propertyOrNull("jwt.secret")?.getString().orEmpty())
     val passwords = PasswordHasher(
@@ -64,8 +82,11 @@ fun Application.configureRoutes(pdokClient: PdokClient) {
     val motorcycleRepository = MotorcycleRepository(database)
 
     val users = UserRepository(database)
-    val listings = ListingRepository(database)
+    val listings = ListingRepository(database, clock)
     val districts = DistrictRepository(database)
+    val reservations = ReservationRepository(database, listings)
+    val reservationService = ReservationService(database, clock)
+    startExpiryTask(reservationService, expiryInterval)
 
     // Before the routes, because the routes use it
     configureSecurity(tokens, users)
@@ -77,8 +98,9 @@ fun Application.configureRoutes(pdokClient: PdokClient) {
         motorcycleRoutes(motorcycleRepository)
         priceIndicationRoutes(scooterRepository, carRepository, motorcycleRepository)
         plateRoutes(rdwClient)
-        listingRoutes(listings, districts)
+        listingRoutes(listings, districts, reservations)
         listingChangeRoutes(listings, LocationResolver(districts, pdokClient))
+        reservationRoutes(reservationService, reservations, clock)
     }
 }
 

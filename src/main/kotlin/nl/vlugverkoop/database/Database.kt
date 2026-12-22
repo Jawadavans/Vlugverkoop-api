@@ -3,12 +3,14 @@ package nl.vlugverkoop.database
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nl.vlugverkoop.security.PasswordHasher
+import org.jetbrains.exposed.v1.core.DatabaseConfig
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.sql.Connection
 
 private const val H2_DRIVER = "org.h2.Driver"
 
@@ -20,13 +22,17 @@ private const val H2_DRIVER = "org.h2.Driver"
  * @param passwords hashes the password of the demo sellers.
  */
 fun connectDatabase(url: String, reset: Boolean, passwords: PasswordHasher): Database {
-    val database = Database.connect(url, driver = H2_DRIVER)
+    val database = Database.connect(
+        url,
+        driver = H2_DRIVER,
+        // After waiting for a locked row, a transaction must see what the other one saved
+        databaseConfig = DatabaseConfig { defaultIsolationLevel = Connection.TRANSACTION_READ_COMMITTED }
+    )
     transaction(database) {
         if (reset) {
             SchemaUtils.drop(*allTables)
         }
         SchemaUtils.create(*allTables)
-
     }
 
     transaction(database) {

@@ -1,6 +1,7 @@
 package nl.vlugverkoop
 
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
@@ -17,8 +18,15 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.serialization.json.Json
 import nl.vlugverkoop.database.DEMO_PASSWORD
 import nl.vlugverkoop.dto.AuthResponse
+import nl.vlugverkoop.pdok.PdokClient
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
 
 /** Made new for every test run, so no secret is written down anywhere. */
 val testSecret: String = UUID.randomUUID().toString() + UUID.randomUUID()
@@ -67,3 +75,37 @@ fun ApplicationTestBuilder.clientWithToken(token: String): HttpClient = createCl
 /** A client that is logged in as the demo seller Sanne, or as [email]. */
 suspend fun ApplicationTestBuilder.authorizedClient(email: String = "sanne@example.com"): HttpClient =
     clientWithToken(tokenOf(email))
+
+/** A clock that only moves when a test says so. */
+class MutableClock(@Volatile private var now: Instant = Instant.parse("2027-01-04T12:00:00Z")) : Clock() {
+    override fun instant(): Instant = now
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+    override fun withZone(zone: ZoneId): Clock = this
+
+    fun advance(time: Duration) {
+        now += time
+    }
+}
+
+/**
+ * Like [configureTestApp], but with a clock the test controls. PDOK points to a closed port, so
+ * the real service is never used.
+ *
+ * @param expiryInterval long by default, so only the first round of the task runs by itself.
+ */
+fun ApplicationTestBuilder.configureClockApp(
+    clock: Clock,
+    databaseUrl: String = newTestDatabaseUrl(),
+    expiryInterval: kotlin.time.Duration = 1.hours
+) {
+    environment { config = testSettings(databaseUrl) }
+    application {
+        configureSerialization()
+        configureStatusPages()
+        configureRoutes(
+            PdokClient(HttpClient(CIO), "http://127.0.0.1:1", "https://vlugverkoop.example/"),
+            clock,
+            expiryInterval
+        )
+    }
+}
