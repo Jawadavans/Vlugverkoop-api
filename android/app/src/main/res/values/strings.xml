@@ -152,4 +152,22 @@
     <string name="error_photo_type">Only photos can be added.</string>
     <string name="error_too_many_photos">A listing can have at most 6 photos.</string>
     <string name="error_too_many_searches">You can keep at most 20 searches. Remove one first.</string>
+
+    <!-- Distance and map -->
+    <string name="filter_distance">Distance</string>
+    <string name="action_my_location">Use my location</string>
+    <string name="distance_locating">Looking where you are…</string>
+    <string name="distance_pick">Or pick a district</string>
+    <string name="distance_from_you">Measured from where you are</string>
+    <string name="field_from_district">From district</string>
+    <string name="field_max_distance">Within</string>
+    <string name="distance_any">Any distance</string>
+    <string name="distance_km">%1$d km</string>
+    <string name="listing_distance">%1$s · %2$.1f km</string>
+    <string name="form_current_location">Where you are now</string>
+    <string name="error_no_location">Your location is not available. Pick a district instead.</string>
+    <string name="action_show_map">Show the map</string>
+    <string name="action_show_list">Show the list</string>
+    <string name="map_hint">A circle is the middle of a district, not where a vehicle is. Tap it to see the listings.</string>
+    <string name="map_failed">The map cannot be loaded. Check your internet connection.</string>
 </resources>

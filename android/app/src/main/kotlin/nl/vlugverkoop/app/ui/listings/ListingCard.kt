@@ -47,8 +47,9 @@ fun ListingCard(listing: Listing, onClick: () -> Unit, modifier: Modifier = Modi
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                val district = stringResource(R.string.listing_district, listing.district.name, listing.district.city)
                 Text(
-                    stringResource(R.string.listing_district, listing.district.name, listing.district.city),
+                    listing.distanceKm?.let { stringResource(R.string.listing_distance, district, it) } ?: district,
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (listing.status != ListingStatus.AVAILABLE) {

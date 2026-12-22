@@ -151,4 +151,22 @@
     <string name="error_photo_type">Je kunt alleen foto\'s toevoegen.</string>
     <string name="error_too_many_photos">Een advertentie kan hooguit 6 foto\'s hebben.</string>
     <string name="error_too_many_searches">Je kunt hooguit 20 zoekopdrachten bewaren. Verwijder er eerst een.</string>
+
+    <!-- Distance and map -->
+    <string name="filter_distance">Afstand</string>
+    <string name="action_my_location">Gebruik mijn locatie</string>
+    <string name="distance_locating">Je locatie wordt gezocht…</string>
+    <string name="distance_pick">Of kies een wijk</string>
+    <string name="distance_from_you">Gemeten vanaf waar je bent</string>
+    <string name="field_from_district">Vanaf wijk</string>
+    <string name="field_max_distance">Binnen</string>
+    <string name="distance_any">Elke afstand</string>
+    <string name="distance_km">%1$d km</string>
+    <string name="listing_distance">%1$s · %2$.1f km</string>
+    <string name="form_current_location">Waar je nu bent</string>
+    <string name="error_no_location">Je locatie is niet beschikbaar. Kies een wijk.</string>
+    <string name="action_show_map">Toon de kaart</string>
+    <string name="action_show_list">Toon de lijst</string>
+    <string name="map_hint">Een cirkel is het midden van een wijk, niet de plek van een voertuig. Tik erop voor de advertenties.</string>
+    <string name="map_failed">De kaart kan niet worden geladen. Controleer je internetverbinding.</string>
 </resources>

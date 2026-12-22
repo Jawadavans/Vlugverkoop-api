@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.ListingRepository
+import nl.vlugverkoop.app.data.location.GeoPoint
 import nl.vlugverkoop.app.data.api.ApiException
 import nl.vlugverkoop.app.data.model.DistrictChoice
 import nl.vlugverkoop.app.data.model.Listing
@@ -28,6 +30,7 @@ data class ListingFormUiState(
     val form: ListingForm = ListingForm(),
     val errors: Map<Field, Int> = emptyMap(),
     val busy: Boolean = false,
+    val locating: Boolean = false,
     val message: Int? = null,
     /** The id of the saved listing, once saving worked. */
     val savedId: Int? = null
@@ -67,6 +70,26 @@ class ListingFormViewModel(
     /** Every field reports its change here. Errors disappear until the next time you save. */
     fun onChange(form: ListingForm) = _state.update { it.copy(form = form, errors = emptyMap()) }
 
+    /** @param find asks the phone where it is; gives null when that is not allowed or possible. */
+    fun useLocation(find: suspend () -> GeoPoint?) {
+        if (state.value.locating) return
+        _state.update { it.copy(locating = true, message = null) }
+        viewModelScope.launch {
+            val point = find()
+            _state.update {
+                if (point == null) {
+                    it.copy(locating = false, message = R.string.error_no_location)
+                } else {
+                    it.copy(
+                        locating = false,
+                        form = it.form.copy(location = point, districtCode = null),
+                        errors = it.errors - Field.LOCATION
+                    )
+                }
+            }
+        }
+    }
+
     fun messageShown() = _state.update { it.copy(message = null) }
 
     fun save() {
@@ -84,11 +107,24 @@ class ListingFormViewModel(
             try {
                 val vehicle = state.form.toVehicle()
                 val saved = if (data.current == null) {
-                    listings.create(NewListing(vehicle, districtCode = state.form.districtCode))
+                    listings.create(
+                        NewListing(
+                            vehicle,
+                            districtCode = state.form.districtCode,
+                            latitude = state.form.location?.latitude,
+                            longitude = state.form.location?.longitude
+                        )
+                    )
                 } else {
                     listings.update(
                         data.current.id,
-                        ListingChange(data.current.version, vehicle, districtCode = state.form.districtCode)
+                        ListingChange(
+                            data.current.version,
+                            vehicle,
+                            districtCode = state.form.districtCode,
+                            latitude = state.form.location?.latitude,
+                            longitude = state.form.location?.longitude
+                        )
                     )
                 }
                 _state.update { it.copy(busy = false, savedId = saved.id) }

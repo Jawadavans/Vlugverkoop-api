@@ -11,7 +11,7 @@ Read this first when you pick up the work. Updated with every finished step.
 | 3B | Reservations: database, routes, conflicts (122 backend tests) | done |
 | 4 | Android app: login, register, list, detail, create, edit, delete (20 unit + 7 UI tests) | done |
 | 5 | Reservations and history in the app (22 unit + 9 UI tests in total) | done |
-| 6 | Photos, map, distance filter, favourites, saved searches | **busy**: server done (156 backend tests); app: photos done (25 unit tests, lint); map, location, favourites, saved searches, Room to do |
+| 6 | Photos, map, distance filter, favourites, saved searches | **busy**: server done (156 backend tests); app: photos, location, distance filter, map done (30 unit tests, lint); favourites, saved searches, Room to do |
 | 7 | Reviews and reporting | to do |
 | 8 | Chat, then live location | to do |
 | 9 | Translations, tests, diagrams, README, demo script, final report | to do |
@@ -22,6 +22,7 @@ Do these as soon as an emulator can run (on 2026-12-22 the Mac was swapping 25 o
 
 - `./gradlew connectedDebugAndroidTest` since the photo step (`PreparePhotoTest` has never run).
 - By hand: take and choose a photo, refuse the camera, delete a photo, photos in the list.
+- By hand: the map (tiles, circles, tapping one), refuse the location, distance from a district, place a listing with "use my location" (`adb emu geo fix <longitude> <latitude>`).
 - From phases 4 and 5: a successful edit, accept and reject as seller, create a car and a scooter, save the profile name.
 
 ## How to continue

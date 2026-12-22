@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,7 +34,8 @@ fun ListingFormScreen(
     onRetry: () -> Unit,
     onChange: (ListingForm) -> Unit,
     onSave: () -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    onUseLocation: () -> Unit = {}
 ) {
     ScreenScaffold(
         title = stringResource(if (isNew) R.string.form_new_title else R.string.form_edit_title),
@@ -77,16 +79,24 @@ fun ListingFormScreen(
                 val current = data.current?.district
                 ChoiceField(
                     selectedText = when {
+                        form.location != null -> stringResource(R.string.form_current_location)
                         chosen != null -> stringResource(R.string.listing_district, chosen.name, chosen.city)
                         current != null -> stringResource(R.string.form_keep_district, current.name, current.city)
                         else -> ""
                     },
                     options = data.districts,
                     optionText = { stringResource(R.string.listing_district, it.name, it.city) },
-                    onSelect = { onChange(form.copy(districtCode = it.code)) },
+                    onSelect = { onChange(form.copy(districtCode = it.code, location = null)) },
                     label = R.string.field_district,
                     error = state.errors[Field.LOCATION]
                 )
+                OutlinedButton(onClick = onUseLocation, enabled = !state.locating) {
+                    Text(
+                        stringResource(
+                            if (state.locating) R.string.distance_locating else R.string.action_my_location
+                        )
+                    )
+                }
                 Text(stringResource(R.string.form_privacy), style = MaterialTheme.typography.bodySmall)
 
                 BusyButton(stringResource(R.string.action_save), state.busy, onSave)

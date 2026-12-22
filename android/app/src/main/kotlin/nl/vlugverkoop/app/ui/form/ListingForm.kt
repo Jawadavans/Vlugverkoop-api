@@ -1,6 +1,7 @@
 package nl.vlugverkoop.app.ui.form
 
 import nl.vlugverkoop.app.R
+import nl.vlugverkoop.app.data.location.GeoPoint
 import nl.vlugverkoop.app.data.model.Car
 import nl.vlugverkoop.app.data.model.CarInput
 import nl.vlugverkoop.app.data.model.LicenseCategory
@@ -38,7 +39,9 @@ data class ListingForm(
     val style: MotorcycleStyle = MotorcycleStyle.NAKED,
     val maxSpeedKmh: Int = 25,
     /** The district picked by hand, or null. */
-    val districtCode: String? = null
+    val districtCode: String? = null,
+    /** Where the phone is, when the seller chose to use that instead of picking a district. */
+    val location: GeoPoint? = null
 ) {
     /** The lowest licence for this engine, as the server computes it; null while not filled in. */
     val license: LicenseCategory?
@@ -73,7 +76,11 @@ data class ListingForm(
             check(Field.ENGINE_CC, engineCc.toIntOrNull() in 50..2500, R.string.validation_engine)
             check(Field.POWER_KW, powerKw.toIntOrNull() in 1..300, R.string.validation_power)
         }
-        check(Field.LOCATION, !locationRequired || districtCode != null, R.string.validation_district)
+        check(
+            Field.LOCATION,
+            !locationRequired || districtCode != null || location != null,
+            R.string.validation_district
+        )
     }
 
     /** The vehicle to send. Only call this when [errors] is empty. */

@@ -56,3 +56,9 @@ Choices made while building, with the reason. Choices that differ from the team'
 | Favourites and saved searches are on the server | The assignment says they belong to the account | Only on the phone |
 | A saved search holds a district, never the phone's position | Where someone is does not need to be stored | Storing coordinates |
 | At most 20 saved searches | Stops one account from filling the table | No maximum |
+| Coil reads the chosen photo before sending | One function for camera and gallery; it turns the picture upright and works from Android 8 | `ImageDecoder` (Android 9+) plus the ExifInterface library |
+| CameraX writes to one file in the cache | Simple, and nothing is added to the gallery | Keeping the picture in memory |
+| The system photo picker | Needs no permission, so it still works when the camera is refused | Reading the gallery with a permission |
+| Location with Android's `LocationManager`, asked once | No Google Play services needed | Fused Location Provider from Play services |
+| One circle per district on the map, with a count | All listings of a district have the same point | A marker per listing, which would overlap |
+| Map tiles from OpenFreeMap | Free and without a key; credits shown by MapLibre | Google Maps (needs a key and a payment account) |

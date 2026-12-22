@@ -33,6 +33,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nl.vlugverkoop.app.AppContainer
+import nl.vlugverkoop.app.data.location.currentLocation
+import nl.vlugverkoop.app.ui.common.askingForLocation
+import nl.vlugverkoop.app.ui.listings.DistanceActions
 import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.session.Session
 import nl.vlugverkoop.app.ui.detail.ListingDetailScreen
@@ -112,6 +115,8 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
             val state by viewModel.state.collectAsStateWithLifecycle()
             // Again every time the screen comes back, for example after placing a listing
             LaunchedEffect(Unit) { viewModel.refresh() }
+            val context = LocalContext.current.applicationContext
+            val useLocation = askingForLocation { viewModel.useMyLocation { currentLocation(context) } }
             ListingsScreen(
                 state = state,
                 onSearch = viewModel::onSearch,
@@ -119,7 +124,16 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onMinPrice = viewModel::onMinPrice,
                 onMaxPrice = viewModel::onMaxPrice,
                 onApply = viewModel::refresh,
-                onOpen = { backStack.open(DetailKey(it)) }
+                onOpen = { backStack.open(DetailKey(it)) },
+                distance = DistanceActions(
+                    onToggle = viewModel::toggleDistance,
+                    onMyLocation = useLocation,
+                    onDistrict = viewModel::onDistrict,
+                    onMaxDistance = viewModel::onMaxDistance
+                ),
+                onToggleMap = viewModel::toggleMap,
+                onSelectDistrict = viewModel::onSelectDistrict,
+                onMessageShown = viewModel::messageShown
             )
         }
         entry<MyListingsKey> {
@@ -229,6 +243,8 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 // A new listing: show it. A changed one is already underneath
                 if (key.listingId == null) backStack.open(DetailKey(id))
             }
+            val context = LocalContext.current.applicationContext
+            val useLocation = askingForLocation { viewModel.useLocation { currentLocation(context) } }
             ListingFormScreen(
                 state = state,
                 isNew = key.listingId == null,
@@ -236,7 +252,8 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onRetry = viewModel::load,
                 onChange = viewModel::onChange,
                 onSave = viewModel::save,
-                onMessageShown = viewModel::messageShown
+                onMessageShown = viewModel::messageShown,
+                onUseLocation = useLocation
             )
         }
     }
