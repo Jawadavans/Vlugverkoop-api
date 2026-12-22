@@ -1,10 +1,12 @@
 package nl.vlugverkoop
 
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Checks the application as a whole, loaded from application.yaml. */
 class StartupTest {
@@ -14,6 +16,11 @@ class StartupTest {
         configureTestApp()
 
         assertEquals(HttpStatusCode.OK, client.get("/openapi").status)
+
+        val document = client.get("/openapi/documentation.yaml").bodyAsText()
+        for (expected in listOf("VlugVerkoop API", "/listings/{id}", "/cars/{id}", "/scooters/{id}/price-indication")) {
+            assertTrue(expected in document, "$expected is missing in the API description")
+        }
     }
 
     @Test

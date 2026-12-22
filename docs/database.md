@@ -81,11 +81,15 @@ becomes two rows:
 ### Rejected alternatives
 
 - **One big `vehicles` table** with `doors`, `engine_cc`, `max_speed_kmh`, ...: no joins, but most
-  columns would be empty in every row and the database could not require them.
+  columns would be empty in every row. A plain `NOT NULL` is then no longer possible; requiring a
+  column only for one type needs extra CHECK constraints.
 - **A separate, complete table per subclass** (no `vehicles` table): the shared columns would exist
   three times, and `listings` could not have one foreign key to "a vehicle".
 - **`vehicles.id` as the primary key of the subclass tables**: one column less, but the numbers would
   be shared between the types, so `/scooters/1` would no longer exist.
+
+The database does not check that `vehicles.type` matches the subclass table that holds the row. The
+repositories guarantee it, by writing both rows in one transaction.
 
 A new vehicle type needs a new table, a new subclass, a repository and a branch in the two `when`
 expressions (`ListingRepository`, `toVehicleResponse`). The existing tables do not change.

@@ -1,5 +1,6 @@
 package nl.vlugverkoop
 
+import io.ktor.openapi.OpenApiInfo
 import io.ktor.server.application.*
 import io.ktor.server.plugins.calllogging.*
 import io.ktor.server.plugins.swagger.*
@@ -12,14 +13,9 @@ fun Application.configureHttp() {
     }
 
     routing {
+        // Ktor builds the API description from the routes themselves, so it cannot get out of date
         swaggerUI(path = "openapi") {
-            /*
-             Documentation source configuration goes here.
-    
-             This can be from file (documentation.yaml), or it can be served dynamically from your sources using the
-             `describe {}` API on routes.  When `openApi` enabled in Gradle, these calls will be automatically injected
-             based on your code and comments.
-             */
+            info = OpenApiInfo(title = "VlugVerkoop API", version = "1.0.0")
         }
     }
 }
