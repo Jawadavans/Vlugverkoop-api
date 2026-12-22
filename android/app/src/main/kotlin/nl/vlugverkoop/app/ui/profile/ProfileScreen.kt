@@ -26,7 +26,9 @@ fun ProfileScreen(
     onDisplayName: (String) -> Unit,
     onSave: () -> Unit,
     onLogout: () -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    onFavorites: () -> Unit = {},
+    onSearches: () -> Unit = {}
 ) {
     ScreenScaffold(
         title = stringResource(R.string.tab_profile),
@@ -46,6 +48,12 @@ fun ProfileScreen(
                         BusyButton(stringResource(R.string.action_save), state.busy, onSave)
                     }
                 }
+            }
+            OutlinedButton(onClick = onFavorites, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.favorites_title))
+            }
+            OutlinedButton(onClick = onSearches, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.searches_title))
             }
             // Outside the loading part: logging out must work without a connection too
             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().padding(16.dp)) {

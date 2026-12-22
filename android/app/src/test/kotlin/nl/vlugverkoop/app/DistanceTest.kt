@@ -7,7 +7,6 @@ import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.data.model.ListingFilter
 import nl.vlugverkoop.app.ui.form.Field
 import nl.vlugverkoop.app.ui.form.ListingForm
-import nl.vlugverkoop.app.ui.listings.ListingsViewModel
 import nl.vlugverkoop.app.ui.map.toDistrictPins
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +31,7 @@ class DistanceTest {
     @Test
     fun `picking a district measures from its centre`() {
         val repository = Searches()
-        val viewModel = ListingsViewModel(repository)
+        val viewModel = listingsViewModel(repository)
 
         viewModel.toggleDistance()
         viewModel.onDistrict(viewModel.state.value.districts.single())
@@ -45,7 +44,7 @@ class DistanceTest {
     @Test
     fun `without a location the user is told to pick a district`() {
         val repository = Searches()
-        val viewModel = ListingsViewModel(repository)
+        val viewModel = listingsViewModel(repository)
         viewModel.toggleDistance()
 
         viewModel.useMyLocation { null }
@@ -58,7 +57,7 @@ class DistanceTest {
     @Test
     fun `closing the distance filter stops filtering on distance`() {
         val repository = Searches()
-        val viewModel = ListingsViewModel(repository)
+        val viewModel = listingsViewModel(repository)
         viewModel.toggleDistance()
         viewModel.useMyLocation { GeoPoint(51.0, 5.0) }
 

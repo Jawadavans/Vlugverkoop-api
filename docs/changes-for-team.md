@@ -139,3 +139,5 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
   `DELETE /me/searches/{id}`.
 - `GET /districts` geeft nu ook het midden van elke wijk.
 - Alleen nieuwe tabellen; bestaande tabellen zijn niet veranderd. Jullie voertuigroutes ook niet.
+- In de app: foto's, afstandsfilter, kaart, favorieten, bewaarde zoekopdrachten en een lijst die ook
+  zonder verbinding te zien is. De app vraagt nu toestemming voor camera en locatie; weigeren mag.

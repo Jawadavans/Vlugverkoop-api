@@ -14,9 +14,8 @@ import nl.vlugverkoop.app.data.model.ScooterInput
 import nl.vlugverkoop.app.data.model.VehicleInput
 import nl.vlugverkoop.app.data.model.VehicleType
 import nl.vlugverkoop.app.data.model.type
+import nl.vlugverkoop.app.ui.common.asInput
 import nl.vlugverkoop.app.ui.common.parseDecimal
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /** The fields that can have something wrong with them. */
 enum class Field { BRAND, MODEL, YEAR, PRICE, MILEAGE, DOORS, ENGINE_CC, POWER_KW, LOCATION }
@@ -113,8 +112,7 @@ fun Listing.toForm(): ListingForm {
         brand = vehicle.brand,
         model = vehicle.model,
         year = vehicle.year.toString(),
-        // At most two decimals and no ".0": three decimals would be read as thousands
-        price = BigDecimal.valueOf(price).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(),
+        price = price.asInput(),
         mileage = vehicle.mileage.toString()
     )
     return when (val vehicle = vehicle) {

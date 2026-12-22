@@ -17,7 +17,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,6 +37,11 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nl.vlugverkoop.app.AppContainer
 import nl.vlugverkoop.app.data.location.currentLocation
+import nl.vlugverkoop.app.data.model.SavedSearch
+import nl.vlugverkoop.app.ui.account.FavoritesScreen
+import nl.vlugverkoop.app.ui.account.FavoritesViewModel
+import nl.vlugverkoop.app.ui.account.SearchesScreen
+import nl.vlugverkoop.app.ui.account.SearchesViewModel
 import nl.vlugverkoop.app.ui.common.askingForLocation
 import nl.vlugverkoop.app.ui.listings.DistanceActions
 import nl.vlugverkoop.app.R
@@ -68,6 +76,8 @@ private enum class Tab(val key: NavKey, @param:StringRes val label: Int, val ico
 @Composable
 fun MainNavigation(container: AppContainer, session: Session) {
     val backStack = rememberNavBackStack(BrowseKey)
+    // A saved search on its way from "Saved searches" to the list
+    val searchToRun = remember { mutableStateOf<SavedSearch?>(null) }
     val onTab = Tab.entries.any { it.key == backStack.lastOrNull() }
 
     // The keyboard pushes everything up, the tab bar included
@@ -83,7 +93,7 @@ fun MainNavigation(container: AppContainer, session: Session) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator()
             ),
-            entryProvider = entries(container, session, backStack)
+            entryProvider = entries(container, session, backStack, searchToRun)
         )
         if (onTab) {
             NavigationBar {
@@ -108,15 +118,32 @@ private fun NavBackStack<NavKey>.switchTo(key: NavKey) {
 }
 
 /** Connects each screen to its ViewModel. The screens themselves only get state and callbacks. */
-private fun entries(container: AppContainer, session: Session, backStack: NavBackStack<NavKey>) =
+private fun entries(
+    container: AppContainer,
+    session: Session,
+    backStack: NavBackStack<NavKey>,
+    searchToRun: MutableState<SavedSearch?>
+) =
     entryProvider<NavKey> {
         entry<BrowseKey> {
-            val viewModel = viewModel { ListingsViewModel(container.listings) }
+            val viewModel = viewModel {
+                ListingsViewModel(container.listings, container.searches, container.settings)
+            }
             val state by viewModel.state.collectAsStateWithLifecycle()
             // Again every time the screen comes back, for example after placing a listing
-            LaunchedEffect(Unit) { viewModel.refresh() }
+            LaunchedEffect(Unit) {
+                val saved = searchToRun.value
+                searchToRun.value = null
+                if (saved != null) viewModel.run(saved) else viewModel.refresh()
+            }
             val context = LocalContext.current.applicationContext
             val useLocation = askingForLocation { viewModel.useMyLocation { currentLocation(context) } }
+            LaunchedEffect(state.needsLocation) {
+                if (state.needsLocation) {
+                    viewModel.locationRequested()
+                    useLocation()
+                }
+            }
             ListingsScreen(
                 state = state,
                 onSearch = viewModel::onSearch,
@@ -133,6 +160,34 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 ),
                 onToggleMap = viewModel::toggleMap,
                 onSelectDistrict = viewModel::onSelectDistrict,
+                onMessageShown = viewModel::messageShown,
+                onSaveSearch = viewModel::saveSearch
+            )
+        }
+        entry<FavoritesKey> {
+            val viewModel = viewModel { FavoritesViewModel(container.favorites) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { viewModel.refresh() }
+            FavoritesScreen(
+                state = state,
+                onBack = { backStack.back() },
+                onRetry = viewModel::refresh,
+                onOpen = { backStack.open(DetailKey(it)) }
+            )
+        }
+        entry<SearchesKey> {
+            val viewModel = viewModel { SearchesViewModel(container.searches) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { viewModel.refresh() }
+            SearchesScreen(
+                state = state,
+                onBack = { backStack.back() },
+                onRetry = viewModel::refresh,
+                onRun = {
+                    searchToRun.value = it
+                    backStack.switchTo(BrowseKey)
+                },
+                onDelete = viewModel::delete,
                 onMessageShown = viewModel::messageShown
             )
         }
@@ -157,12 +212,17 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onDisplayName = viewModel::onDisplayName,
                 onSave = viewModel::save,
                 onLogout = viewModel::logout,
-                onMessageShown = viewModel::messageShown
+                onMessageShown = viewModel::messageShown,
+                onFavorites = { backStack.open(FavoritesKey) },
+                onSearches = { backStack.open(SearchesKey) }
             )
         }
         entry<DetailKey> { key ->
             val viewModel = viewModel {
-                ListingDetailViewModel(container.listings, container.reservations, key.listingId, session.userId)
+                ListingDetailViewModel(
+                    container.listings, container.reservations, container.favorites,
+                    key.listingId, session.userId
+                )
             }
             val state by viewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { viewModel.refresh() }
@@ -185,7 +245,8 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onMessageShown = viewModel::messageShown,
                 onTakePhoto = { backStack.open(CameraKey(key.listingId)) },
                 onPickPhoto = { uri -> viewModel.addPhoto { preparePhoto(context, uri) } },
-                onDeletePhoto = viewModel::deletePhoto
+                onDeletePhoto = viewModel::deletePhoto,
+                onToggleFavorite = viewModel::toggleFavorite
             )
         }
         entry<CameraKey> { key ->

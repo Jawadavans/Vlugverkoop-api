@@ -2,6 +2,8 @@ package nl.vlugverkoop.app.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -14,6 +16,11 @@ fun formatNumber(number: Int, locale: Locale): String = NumberFormat.getIntegerI
 /** The language and region of the phone, so prices look as the user expects. */
 @Composable
 fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** A price back into a text field: at most two decimals and no ".0". */
+fun Double.asInput(): String =
+    // Three decimals would be read as thousands again
+    BigDecimal.valueOf(this).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
 /** "18.750" or "18,750,50": groups of three digits, then possibly one or two decimals. */
 private val GROUPED = Regex("""\d{1,3}([.,])\d{3}(?:\1\d{3})*(?:(?!\1)[.,]\d{1,2})?""")

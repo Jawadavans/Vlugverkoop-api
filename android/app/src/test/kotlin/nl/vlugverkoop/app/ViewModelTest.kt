@@ -8,7 +8,6 @@ import nl.vlugverkoop.app.data.model.ListingChange
 import nl.vlugverkoop.app.data.model.ListingFilter
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.form.ListingFormViewModel
-import nl.vlugverkoop.app.ui.listings.ListingsViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -25,7 +24,7 @@ class ViewModelTest {
             override suspend fun search(filter: ListingFilter) =
                 if (filter.search == "old") slow.await() else listOf(listing(id = 2))
         }
-        val viewModel = ListingsViewModel(repository)
+        val viewModel = listingsViewModel(repository)
 
         viewModel.onSearch("old")
         viewModel.refresh()
@@ -42,7 +41,7 @@ class ViewModelTest {
         val repository = object : FakeListingRepository() {
             override suspend fun search(filter: ListingFilter): List<Listing> = throw ApiException(status = null)
         }
-        val viewModel = ListingsViewModel(repository)
+        val viewModel = listingsViewModel(repository)
 
         viewModel.refresh()
 

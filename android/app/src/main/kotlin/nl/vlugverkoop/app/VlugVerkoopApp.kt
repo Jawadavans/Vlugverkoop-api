@@ -3,6 +3,7 @@ package nl.vlugverkoop.app
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -10,6 +11,14 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.ktor.client.engine.okhttp.OkHttp
 import nl.vlugverkoop.app.data.AccountRepository
 import nl.vlugverkoop.app.data.ApiAccountRepository
+import nl.vlugverkoop.app.data.ApiFavoriteRepository
+import nl.vlugverkoop.app.data.ApiSavedSearchRepository
+import nl.vlugverkoop.app.data.DataStoreSettings
+import nl.vlugverkoop.app.data.FavoriteRepository
+import nl.vlugverkoop.app.data.SavedSearchRepository
+import nl.vlugverkoop.app.data.SettingsStore
+import nl.vlugverkoop.app.data.cache.CacheDatabase
+import nl.vlugverkoop.app.data.cache.RoomListingCache
 import nl.vlugverkoop.app.data.ApiListingRepository
 import nl.vlugverkoop.app.data.ApiReservationRepository
 import nl.vlugverkoop.app.data.ListingRepository
@@ -19,6 +28,7 @@ import nl.vlugverkoop.app.data.session.EncryptedSessionStore
 import nl.vlugverkoop.app.data.session.TokenCipher
 
 private val Context.sessionDataStore by preferencesDataStore("session")
+private val Context.settingsDataStore by preferencesDataStore("settings")
 
 /**
  * Builds the objects the app shares, once. Written by hand instead of with a framework such as
@@ -28,8 +38,13 @@ class AppContainer(context: Context) {
     private val sessionStore = EncryptedSessionStore(context.sessionDataStore, TokenCipher())
     val api = ApiClient(BuildConfig.API_URL, sessionStore, OkHttp.create())
 
+    private val cache = Room.databaseBuilder(context, CacheDatabase::class.java, "cache.db").build()
+
     val accounts: AccountRepository = ApiAccountRepository(api, sessionStore)
-    val listings: ListingRepository = ApiListingRepository(api)
+    val listings: ListingRepository = ApiListingRepository(api, RoomListingCache(cache.listings()))
+    val favorites: FavoriteRepository = ApiFavoriteRepository(api)
+    val searches: SavedSearchRepository = ApiSavedSearchRepository(api)
+    val settings: SettingsStore = DataStoreSettings(context.settingsDataStore)
     val reservations: ReservationRepository = ApiReservationRepository(api)
 }
 

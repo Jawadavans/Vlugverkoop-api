@@ -170,4 +170,22 @@
     <string name="action_show_list">Show the list</string>
     <string name="map_hint">A circle is the middle of a district, not where a vehicle is. Tap it to see the listings.</string>
     <string name="map_failed">The map cannot be loaded. Check your internet connection.</string>
+
+    <!-- Favourites, saved searches and offline -->
+    <string name="action_favorite">Add to favourites</string>
+    <string name="action_unfavorite">Remove from favourites</string>
+    <string name="favorites_title">My favourites</string>
+    <string name="favorites_empty">No favourites yet. Tap the heart on a listing.</string>
+    <string name="searches_title">Saved searches</string>
+    <string name="searches_empty">No saved searches yet. Set your filters and tap \"Save search\".</string>
+    <string name="action_save_search">Save search</string>
+    <string name="search_saved">Search saved. You find it under Profile.</string>
+    <string name="search_delete">Delete this search</string>
+    <string name="search_words">Words: %1$s</string>
+    <string name="search_from_price">From %1$s</string>
+    <string name="search_to_price">Up to %1$s</string>
+    <string name="search_within_district">Within %1$d km of %2$s</string>
+    <string name="search_within_you">Within %1$d km of where you are</string>
+    <string name="search_nearest_district">Nearest to %1$s first</string>
+    <string name="offline_notice">No connection. This is the list from last time.</string>
 </resources>

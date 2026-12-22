@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,7 +61,8 @@ fun ListingDetailScreen(
     onMessageShown: () -> Unit,
     onTakePhoto: () -> Unit = {},
     onPickPhoto: (Uri) -> Unit = {},
-    onDeletePhoto: (Int) -> Unit = {}
+    onDeletePhoto: (Int) -> Unit = {},
+    onToggleFavorite: () -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
@@ -76,6 +79,15 @@ fun ListingDetailScreen(
         message = state.message,
         onMessageShown = onMessageShown,
         actions = {
+            state.favorite?.let { favorite ->
+                IconButton(onClick = onToggleFavorite) {
+                    if (favorite) {
+                        Icon(Icons.Filled.Favorite, stringResource(R.string.action_unfavorite))
+                    } else {
+                        Icon(Icons.Filled.FavoriteBorder, stringResource(R.string.action_favorite))
+                    }
+                }
+            }
             if (canChange) {
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Filled.Edit, stringResource(R.string.action_edit))

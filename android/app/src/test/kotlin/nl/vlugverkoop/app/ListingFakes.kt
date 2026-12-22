@@ -6,6 +6,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import nl.vlugverkoop.app.data.ListingRepository
+import nl.vlugverkoop.app.data.SavedSearchRepository
+import nl.vlugverkoop.app.data.SettingsStore
+import nl.vlugverkoop.app.data.model.SavedSearch
+import nl.vlugverkoop.app.data.model.SavedSearchRequest
+import nl.vlugverkoop.app.ui.listings.ListingsViewModel
 import nl.vlugverkoop.app.data.model.Car
 import nl.vlugverkoop.app.data.model.District
 import nl.vlugverkoop.app.data.model.DistrictChoice
@@ -34,6 +39,30 @@ fun listing(id: Int = 1, price: Double = 5_000.0, version: Int = 0) = Listing(
     district = District("Centrum", "Breda"),
     vehicle = Car("Opel", "Corsa", 2019, price, 60_000, 3_000.0, doors = 5)
 )
+
+/** Keeps saved searches in a list, like the server does. */
+class FakeSearches : SavedSearchRepository {
+    val saved = mutableListOf<SavedSearchRequest>()
+    override suspend fun all(): List<SavedSearch> = emptyList()
+    override suspend fun save(search: SavedSearchRequest) {
+        saved.add(search)
+    }
+
+    override suspend fun delete(id: Int) = Unit
+}
+
+class FakeSettings(private var showMap: Boolean = false) : SettingsStore {
+    override suspend fun showMap() = showMap
+    override suspend fun setShowMap(value: Boolean) {
+        showMap = value
+    }
+}
+
+fun listingsViewModel(
+    repository: ListingRepository,
+    searches: SavedSearchRepository = FakeSearches(),
+    settings: SettingsStore = FakeSettings()
+) = ListingsViewModel(repository, searches, settings)
 
 /** Answers what the test says; anything the test did not set up fails loudly. */
 open class FakeListingRepository : ListingRepository {

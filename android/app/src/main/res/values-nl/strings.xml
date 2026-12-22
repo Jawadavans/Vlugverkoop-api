@@ -169,4 +169,22 @@
     <string name="action_show_list">Toon de lijst</string>
     <string name="map_hint">Een cirkel is het midden van een wijk, niet de plek van een voertuig. Tik erop voor de advertenties.</string>
     <string name="map_failed">De kaart kan niet worden geladen. Controleer je internetverbinding.</string>
+
+    <!-- Favourites, saved searches and offline -->
+    <string name="action_favorite">Aan favorieten toevoegen</string>
+    <string name="action_unfavorite">Uit favorieten halen</string>
+    <string name="favorites_title">Mijn favorieten</string>
+    <string name="favorites_empty">Nog geen favorieten. Tik op het hartje bij een advertentie.</string>
+    <string name="searches_title">Bewaarde zoekopdrachten</string>
+    <string name="searches_empty">Nog geen zoekopdrachten. Stel je filters in en tik op \"Zoekopdracht bewaren\".</string>
+    <string name="action_save_search">Zoekopdracht bewaren</string>
+    <string name="search_saved">Zoekopdracht bewaard. Je vindt hem onder Profiel.</string>
+    <string name="search_delete">Deze zoekopdracht verwijderen</string>
+    <string name="search_words">Woorden: %1$s</string>
+    <string name="search_from_price">Vanaf %1$s</string>
+    <string name="search_to_price">Tot %1$s</string>
+    <string name="search_within_district">Binnen %1$d km van %2$s</string>
+    <string name="search_within_you">Binnen %1$d km van waar je bent</string>
+    <string name="search_nearest_district">Dichtst bij %1$s eerst</string>
+    <string name="offline_notice">Geen verbinding. Dit is de lijst van de vorige keer.</string>
 </resources>

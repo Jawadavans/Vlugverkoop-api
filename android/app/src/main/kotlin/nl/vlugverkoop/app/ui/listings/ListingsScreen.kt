@@ -21,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -56,7 +58,8 @@ fun ListingsScreen(
     distance: DistanceActions = DistanceActions(),
     onToggleMap: () -> Unit = {},
     onSelectDistrict: (name: String, city: String) -> Unit = { _, _ -> },
-    onMessageShown: () -> Unit = {}
+    onMessageShown: () -> Unit = {},
+    onSaveSearch: () -> Unit = {}
 ) {
     ScreenScaffold(
         title = stringResource(R.string.listings_title),
@@ -76,8 +79,9 @@ fun ListingsScreen(
             // The map needs the room, so there the filters stay as they are and are hidden
             if (!state.showMap) {
                 Filters(state, onSearch, onType, onMinPrice, onMaxPrice, onApply)
-                DistanceFilter(state, distance)
+                DistanceFilter(state, distance, onSaveSearch)
             }
+            if (state.offline) OfflineNotice(onApply)
             LoadableContent(state.listings, onRetry = onApply) { listings ->
                 when {
                     state.showMap -> MapResult(listings, state.selectedDistrict, onSelectDistrict, onOpen)
@@ -135,15 +139,28 @@ data class DistanceActions(
 
 private val DISTANCES = listOf(null, 5, 10, 25, 50)
 
+@Composable
+private fun OfflineNotice(onRetry: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.offline_notice), Modifier.weight(1f))
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        }
+    }
+}
+
 /** Sorting and filtering on distance, from where you are or from a district you pick. */
 @Composable
-private fun DistanceFilter(state: ListingsUiState, actions: DistanceActions) {
+private fun DistanceFilter(state: ListingsUiState, actions: DistanceActions, onSaveSearch: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        FilterChip(
-            selected = state.showDistance,
-            onClick = actions.onToggle,
-            label = { Text(stringResource(R.string.filter_distance)) }
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FilterChip(
+                selected = state.showDistance,
+                onClick = actions.onToggle,
+                label = { Text(stringResource(R.string.filter_distance)) }
+            )
+            TextButton(onClick = onSaveSearch) { Text(stringResource(R.string.action_save_search)) }
+        }
         if (!state.showDistance) return@Column
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

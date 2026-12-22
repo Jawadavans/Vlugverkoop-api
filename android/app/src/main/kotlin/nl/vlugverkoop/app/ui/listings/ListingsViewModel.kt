@@ -9,6 +9,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.ListingRepository
+import nl.vlugverkoop.app.data.SavedSearchRepository
+import nl.vlugverkoop.app.data.SettingsStore
+import nl.vlugverkoop.app.data.model.SavedSearch
+import nl.vlugverkoop.app.data.model.SavedSearchRequest
+import nl.vlugverkoop.app.ui.common.asInput
 import nl.vlugverkoop.app.data.location.GeoPoint
 import nl.vlugverkoop.app.data.model.DistrictChoice
 import nl.vlugverkoop.app.data.api.ApiException
@@ -38,14 +43,29 @@ data class ListingsUiState(
     val showMap: Boolean = false,
     /** The district tapped on the map. */
     val selectedDistrict: Pair<String, String>? = null,
-    val message: Int? = null
+    val message: Int? = null,
+    /** True when the list comes from the cache because there is no connection. */
+    val offline: Boolean = false,
+    /** A saved search by distance without a district needs the location first. */
+    val needsLocation: Boolean = false
 )
 
-class ListingsViewModel(private val repository: ListingRepository) : ViewModel() {
+class ListingsViewModel(
+    private val repository: ListingRepository,
+    private val searches: SavedSearchRepository,
+    private val settings: SettingsStore
+) : ViewModel() {
     private val _state = MutableStateFlow(ListingsUiState())
     val state = _state.asStateFlow()
 
     private var loading: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val showMap = settings.showMap()
+            _state.update { it.copy(showMap = showMap) }
+        }
+    }
 
     fun onSearch(value: String) = _state.update { it.copy(search = value) }
     fun onMinPrice(value: String) = _state.update { it.copy(minPrice = value) }
@@ -84,8 +104,9 @@ class ListingsViewModel(private val repository: ListingRepository) : ViewModel()
                 _state.update { it.copy(locating = false, message = R.string.error_no_location) }
             } else {
                 _state.update { it.copy(locating = false, origin = Origin(point)) }
-                refresh()
             }
+            // Also without a location: the other filters still count
+            refresh()
         }
     }
 
@@ -100,7 +121,69 @@ class ListingsViewModel(private val repository: ListingRepository) : ViewModel()
         refresh()
     }
 
-    fun toggleMap() = _state.update { it.copy(showMap = !it.showMap, selectedDistrict = null) }
+    fun toggleMap() {
+        val showMap = !state.value.showMap
+        _state.update { it.copy(showMap = showMap, selectedDistrict = null) }
+        viewModelScope.launch { settings.setShowMap(showMap) }
+    }
+
+    /** Keeps the current filters. A position is not kept, only a district that was picked. */
+    fun saveSearch() {
+        val request = with(state.value) {
+            SavedSearchRequest(
+                type = type,
+                minPrice = parseDecimal(minPrice),
+                maxPrice = parseDecimal(maxPrice),
+                search = search.trim().ifEmpty { null },
+                maxDistanceKm = maxDistanceKm,
+                districtCode = origin?.district?.code
+            )
+        }
+        viewModelScope.launch {
+            val result = try {
+                searches.save(request)
+                R.string.search_saved
+            } catch (e: ApiException) {
+                e.messageRes()
+            }
+            _state.update { it.copy(message = result) }
+        }
+    }
+
+    /** Fills the filters with a saved search and runs it. */
+    fun run(saved: SavedSearch) {
+        val byDistance = saved.maxDistanceKm != null || saved.districtCode != null
+        _state.update {
+            it.copy(
+                search = saved.search.orEmpty(),
+                type = saved.type,
+                minPrice = saved.minPrice?.asInput().orEmpty(),
+                maxPrice = saved.maxPrice?.asInput().orEmpty(),
+                showDistance = byDistance,
+                origin = null,
+                maxDistanceKm = saved.maxDistanceKm,
+                showMap = false
+            )
+        }
+        if (!byDistance) return refresh()
+        viewModelScope.launch {
+            try {
+                val districts = repository.districts()
+                _state.update { it.copy(districts = districts) }
+                val district = districts.find { it.code == saved.districtCode }
+                if (district != null) {
+                    onDistrict(district)
+                } else {
+                    _state.update { it.copy(needsLocation = true) }
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(message = e.messageRes()) }
+                refresh()
+            }
+        }
+    }
+
+    fun locationRequested() = _state.update { it.copy(needsLocation = false) }
 
     fun onSelectDistrict(name: String, city: String) = _state.update { it.copy(selectedDistrict = name to city) }
 
@@ -119,12 +202,18 @@ class ListingsViewModel(private val repository: ListingRepository) : ViewModel()
             _state.update { it.copy(listings = Loadable.Loading) }
         }
         loading = viewModelScope.launch {
+            var offline = false
             val result = try {
                 Loadable.Loaded(repository.search(filter))
             } catch (e: ApiException) {
-                Loadable.Failed(e.messageRes())
+                // Without a connection, show the list from last time, but only if nothing was
+                // filtered: the app cannot filter it itself
+                val cached =
+                    if (e.status == null && filter == ListingFilter()) repository.cached() else emptyList()
+                offline = cached.isNotEmpty()
+                if (offline) Loadable.Loaded(cached) else Loadable.Failed(e.messageRes())
             }
-            _state.update { it.copy(listings = result) }
+            _state.update { it.copy(listings = result, offline = offline) }
         }
     }
 }
