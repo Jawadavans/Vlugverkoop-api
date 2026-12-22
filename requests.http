@@ -1,8 +1,101 @@
 ### The data is stored in data/vlugverkoop.mv.db and stays after a restart.
-### Before a demo, start the server once with fresh demo data:
+### The server needs the environment variable JWT_SECRET, see .env.example.
+### Start once with fresh demo data before running the whole file from top to bottom:
 ###   ./gradlew run --args="-P:database.reset=true"
+### Run the two logins first: the requests after them use the token they save.
+### The demo password only exists in the demo data, for trying the app on your own computer.
 ### Number 1 and 2 of every vehicle type are free to change and delete.
 ### Number 3 to 6 belong to a listing: changing them here gives 409.
+
+### ---------- LOG IN ----------
+
+### Log in as the demo seller Sanne; the token is saved as {{token}}
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Log in as the demo seller Daan; the token is saved as {{daanToken}}
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "daan@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("daanToken", response.body.token); %}
+
+### ---------- ACCOUNT ----------
+
+### Register; the address is stored in lower case (201)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "Nieuw@Example.com",
+  "password": "correct-horse-battery",
+  "displayName": "Nieuw"
+}
+
+### Register the same address again (409)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "Nieuw@Example.com",
+  "password": "correct-horse-battery",
+  "displayName": "Nieuw"
+}
+
+### Register with wrong data (400 with errors)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "no-at-sign",
+  "password": "short",
+  "displayName": ""
+}
+
+### Log in with a wrong password (401)
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "wrong-password"
+}
+
+### Log in with an unknown address: the same answer (401)
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "wrong-password"
+}
+
+### Your own account
+GET http://127.0.0.1:8080/me
+Authorization: Bearer {{token}}
+
+### Change your display name
+PUT http://127.0.0.1:8080/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "displayName": "Sanne"
+}
+
+### Your own account without a token (401)
+GET http://127.0.0.1:8080/me
 
 ### ---------- CARS ----------
 
@@ -27,8 +120,15 @@ GET http://127.0.0.1:8080/cars/99
 ### Get a car with an id that is not a number (400 with errors)
 GET http://127.0.0.1:8080/cars/abc
 
+### Create a car without logging in (401)
+POST http://127.0.0.1:8080/cars
+Content-Type: application/json
+
+{}
+
 ### Create a new car (201)
 POST http://127.0.0.1:8080/cars
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -42,6 +142,7 @@ Content-Type: application/json
 
 ### Create a car with wrong data (400 with errors)
 POST http://127.0.0.1:8080/cars
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -55,6 +156,7 @@ Content-Type: application/json
 
 ### Update car 2, for example after a price change (200)
 PUT http://127.0.0.1:8080/cars/2
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -68,6 +170,7 @@ Content-Type: application/json
 
 ### Update a car that does not exist (404)
 PUT http://127.0.0.1:8080/cars/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -81,12 +184,15 @@ Content-Type: application/json
 
 ### Delete car with id 1 (204)
 DELETE http://127.0.0.1:8080/cars/1
+Authorization: Bearer {{token}}
 
 ### Delete a car that does not exist (404)
 DELETE http://127.0.0.1:8080/cars/99
+Authorization: Bearer {{token}}
 
 ### Update a car that belongs to a listing (409)
 PUT http://127.0.0.1:8080/cars/3
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -100,6 +206,7 @@ Content-Type: application/json
 
 ### Delete a car that belongs to a listing (409)
 DELETE http://127.0.0.1:8080/cars/3
+Authorization: Bearer {{token}}
 
 ### ---------- SCOOTERS ----------
 
@@ -129,6 +236,7 @@ GET http://127.0.0.1:8080/scooters/abc
 
 ### Create a new scooter, 45 km/h gives a yellow plate (201)
 POST http://127.0.0.1:8080/scooters
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -142,6 +250,7 @@ Content-Type: application/json
 
 ### Create a scooter with an invalid speed (400 with errors)
 POST http://127.0.0.1:8080/scooters
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -155,6 +264,7 @@ Content-Type: application/json
 
 ### Update scooter 1, for example after a price change (200)
 PUT http://127.0.0.1:8080/scooters/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -168,6 +278,7 @@ Content-Type: application/json
 
 ### Update a scooter that does not exist (404)
 PUT http://127.0.0.1:8080/scooters/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -181,12 +292,15 @@ Content-Type: application/json
 
 ### Delete scooter with id 1 (204)
 DELETE http://127.0.0.1:8080/scooters/1
+Authorization: Bearer {{token}}
 
 ### Delete a scooter that does not exist (404)
 DELETE http://127.0.0.1:8080/scooters/99
+Authorization: Bearer {{token}}
 
 ### Update a scooter that belongs to a listing (409)
 PUT http://127.0.0.1:8080/scooters/3
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -200,6 +314,7 @@ Content-Type: application/json
 
 ### Delete a scooter that belongs to a listing (409)
 DELETE http://127.0.0.1:8080/scooters/3
+Authorization: Bearer {{token}}
 
 ### ---------- MOTORCYCLES ----------
 
@@ -229,6 +344,7 @@ GET http://127.0.0.1:8080/motorcycles/abc
 
 ### Create a new motorcycle (201)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -245,6 +361,7 @@ Content-Type: application/json
 
 ### Create a motorcycle with a licence that is too low (400 with errors)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -261,6 +378,7 @@ Content-Type: application/json
 
 ### Create a motorcycle with a licence that is too high (400 with errors)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -277,6 +395,7 @@ Content-Type: application/json
 
 ### Update motorcycle 1, for example after a price change (200)
 PUT http://127.0.0.1:8080/motorcycles/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -293,6 +412,7 @@ Content-Type: application/json
 
 ### Update a motorcycle that does not exist (404)
 PUT http://127.0.0.1:8080/motorcycles/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -309,12 +429,15 @@ Content-Type: application/json
 
 ### Delete motorcycle with id 1 (204)
 DELETE http://127.0.0.1:8080/motorcycles/1
+Authorization: Bearer {{token}}
 
 ### Delete a motorcycle that does not exist (404)
 DELETE http://127.0.0.1:8080/motorcycles/99
+Authorization: Bearer {{token}}
 
 ### Update a motorcycle that belongs to a listing (409)
 PUT http://127.0.0.1:8080/motorcycles/3
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -331,6 +454,7 @@ Content-Type: application/json
 
 ### Delete a motorcycle that belongs to a listing (409)
 DELETE http://127.0.0.1:8080/motorcycles/3
+Authorization: Bearer {{token}}
 
 ### ---------- LICENCE PLATE CHECK (RDW) ----------
 ### These requests go to the real RDW Open Data, so they need internet.
@@ -357,3 +481,152 @@ GET http://127.0.0.1:8080/listings/5
 
 ### A listing that does not exist (404)
 GET http://127.0.0.1:8080/listings/99
+
+### The districts a seller can pick by hand
+GET http://127.0.0.1:8080/districts
+
+### Place a listing by picking a district (201); its id is saved as {{listingId}}
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "districtCode": "WK075800"
+}
+
+> {% client.global.set("listingId", response.body.id); %}
+
+### Place a listing with coordinates: PDOK finds the district (201, or 422 without internet)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "latitude": 51.5901347,
+  "longitude": 4.7791238
+}
+
+### Coordinates in the middle of the sea (422: choose a place yourself)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "latitude": 53.5,
+  "longitude": 3.5
+}
+
+### A sellerId cannot be sent: the seller is who logged in (400)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "districtCode": "WK075800",
+  "sellerId": 2
+}
+
+### Change your listing with the version you read, 0 (200)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 0,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 20500.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Change it again with the old version 0 (409 with the current listing)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 0,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 19000.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Daan cannot change the listing of Sanne (403)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{
+  "version": 1,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 1.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Daan cannot delete it either (403)
+DELETE http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{daanToken}}
+
+### Your own listings
+GET http://127.0.0.1:8080/me/listings
+Authorization: Bearer {{token}}
+
+### Delete your listing and its vehicle (204)
+DELETE http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+
+### The deleted listing is gone (404)
+GET http://127.0.0.1:8080/listings/{{listingId}}

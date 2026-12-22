@@ -1,7 +1,19 @@
 ### ---------- PRICE INDICATION DEMO ----------
 ### Start the server with fresh demo data, then run these requests one by one:
 ###   ./gradlew run --args="-P:database.reset=true"
+### The server needs the environment variable JWT_SECRET, see .env.example.
 ### Without the reset, changes from earlier runs stay and the numbers below no longer match.
+
+### Log in first: adding a motorcycle further down needs the token
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("token", response.body.token); %}
 
 ### ---------- SCOOTERS ----------
 
@@ -53,6 +65,7 @@ GET http://127.0.0.1:8080/motorcycles/1/price-indication
 
 ### Add a second A2 motorcycle ...
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
