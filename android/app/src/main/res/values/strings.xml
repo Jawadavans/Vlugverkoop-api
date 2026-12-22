@@ -188,4 +188,30 @@
     <string name="search_within_you">Within %1$d km of where you are</string>
     <string name="search_nearest_district">Nearest to %1$s first</string>
     <string name="offline_notice">No connection. This is the list from last time.</string>
+
+    <!-- Reviews and reports -->
+    <string name="review_title">Review</string>
+    <string name="review_loading">Loading…</string>
+    <string name="review_none_yet">The buyer has not written a review yet.</string>
+    <string name="review_by">By %1$s</string>
+    <string name="review_stars">%1$d of 5 stars</string>
+    <string name="review_text">How did it go?</string>
+    <string name="action_send_review">Send review</string>
+    <string name="validation_review">Choose the stars and write a few words.</string>
+    <string name="error_already_reviewed">You already reviewed this sale.</string>
+    <string name="seller_title">Seller</string>
+    <string name="seller_no_reviews">No reviews yet.</string>
+    <string name="seller_average">%1$.1f of 5 stars, %2$d reviews</string>
+    <string name="action_seller_reviews">Reviews of %1$s</string>
+    <string name="action_my_reviews">Reviews of you</string>
+    <string name="action_report_listing">Report this listing</string>
+    <string name="action_report_user">Report this user</string>
+    <string name="report_details">Explanation (optional)</string>
+    <string name="action_send_report">Send report</string>
+    <string name="report_thanks">Thank you. Your report has been stored.</string>
+    <string name="validation_reason">Choose a reason.</string>
+    <string name="reason_spam">Spam or advertising</string>
+    <string name="reason_fraud">Fraud or scam</string>
+    <string name="reason_offensive">Offensive</string>
+    <string name="reason_other">Something else</string>
 </resources>

@@ -34,6 +34,13 @@ data object SearchesKey : NavKey
 data class ReservationKey(val reservationId: Int) : NavKey
 
 @Serializable
+data class SellerKey(val userId: Int) : NavKey
+
+/** Exactly one of the two is filled. */
+@Serializable
+data class ReportKey(val listingId: Int? = null, val userId: Int? = null) : NavKey
+
+@Serializable
 data class DetailKey(val listingId: Int) : NavKey
 
 @Serializable

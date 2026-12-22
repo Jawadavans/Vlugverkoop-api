@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.model.Reservation
 import nl.vlugverkoop.app.data.model.ReservationAction
+import nl.vlugverkoop.app.data.model.ReservationStatus
 import nl.vlugverkoop.app.data.model.Role
 import nl.vlugverkoop.app.ui.common.BusyButton
 import nl.vlugverkoop.app.ui.common.LoadableContent
@@ -37,7 +38,9 @@ fun ReservationDetailScreen(
     onRetry: () -> Unit,
     onAction: (ReservationAction) -> Unit,
     onOpenListing: (Int) -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    /** Shown under a completed sale. */
+    review: @Composable (Reservation) -> Unit = {}
 ) {
     ScreenScaffold(
         title = stringResource(R.string.reservation_title),
@@ -46,7 +49,7 @@ fun ReservationDetailScreen(
         onMessageShown = onMessageShown
     ) { modifier ->
         LoadableContent(state.reservation, onRetry, modifier) { reservation ->
-            Details(reservation, state.busy, onAction, onOpenListing)
+            Details(reservation, state.busy, onAction, onOpenListing, review)
         }
     }
 }
@@ -56,7 +59,8 @@ private fun Details(
     reservation: Reservation,
     busy: Boolean,
     onAction: (ReservationAction) -> Unit,
-    onOpenListing: (Int) -> Unit
+    onOpenListing: (Int) -> Unit,
+    review: @Composable (Reservation) -> Unit
 ) {
     // The action waiting for "are you sure?"
     var asking by rememberSaveable { mutableStateOf<ReservationAction?>(null) }
@@ -94,6 +98,10 @@ private fun Details(
                     Text(stringResource(action.label))
                 }
             }
+        }
+
+        if (reservation.status == ReservationStatus.COMPLETED) {
+            review(reservation)
         }
     }
 

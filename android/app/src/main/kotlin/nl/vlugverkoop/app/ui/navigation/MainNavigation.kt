@@ -37,6 +37,13 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nl.vlugverkoop.app.AppContainer
 import nl.vlugverkoop.app.data.location.currentLocation
+import nl.vlugverkoop.app.data.model.Role
+import nl.vlugverkoop.app.ui.review.ReportScreen
+import nl.vlugverkoop.app.ui.review.ReportViewModel
+import nl.vlugverkoop.app.ui.review.ReviewSection
+import nl.vlugverkoop.app.ui.review.ReviewViewModel
+import nl.vlugverkoop.app.ui.review.SellerScreen
+import nl.vlugverkoop.app.ui.review.SellerViewModel
 import nl.vlugverkoop.app.data.model.SavedSearch
 import nl.vlugverkoop.app.ui.account.FavoritesScreen
 import nl.vlugverkoop.app.ui.account.FavoritesViewModel
@@ -246,7 +253,9 @@ private fun entries(
                 onTakePhoto = { backStack.open(CameraKey(key.listingId)) },
                 onPickPhoto = { uri -> viewModel.addPhoto { preparePhoto(context, uri) } },
                 onDeletePhoto = viewModel::deletePhoto,
-                onToggleFavorite = viewModel::toggleFavorite
+                onToggleFavorite = viewModel::toggleFavorite,
+                onOpenSeller = { backStack.open(SellerKey(it)) },
+                onReport = { backStack.open(ReportKey(listingId = key.listingId)) }
             )
         }
         entry<CameraKey> { key ->
@@ -262,6 +271,30 @@ private fun entries(
                 onFailed = viewModel::captureFailed,
                 onBack = { backStack.back() },
                 onMessageShown = viewModel::messageShown
+            )
+        }
+        entry<SellerKey> { key ->
+            val viewModel = viewModel { SellerViewModel(container.reviews, key.userId) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { viewModel.refresh() }
+            SellerScreen(
+                state = state,
+                isYou = key.userId == session.userId,
+                onBack = { backStack.back() },
+                onRetry = viewModel::refresh,
+                onReport = { backStack.open(ReportKey(userId = key.userId)) }
+            )
+        }
+        entry<ReportKey> { key ->
+            val viewModel = viewModel { ReportViewModel(container.reviews, key.listingId, key.userId) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            ReportScreen(
+                state = state,
+                isListing = key.listingId != null,
+                onBack = { backStack.back() },
+                onReason = viewModel::onReason,
+                onDetails = viewModel::onDetails,
+                onSend = viewModel::send
             )
         }
         entry<ReservationsKey> {
@@ -292,7 +325,20 @@ private fun entries(
                 onRetry = viewModel::refresh,
                 onAction = viewModel::perform,
                 onOpenListing = { backStack.open(DetailKey(it)) },
-                onMessageShown = viewModel::messageShown
+                onMessageShown = viewModel::messageShown,
+                review = { reservation ->
+                    val reviews = viewModel { ReviewViewModel(container.reviews, key.reservationId) }
+                    val reviewState by reviews.state.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { reviews.refresh() }
+                    ReviewSection(
+                        state = reviewState,
+                        isBuyer = reservation.yourRole == Role.BUYER,
+                        onRating = reviews::onRating,
+                        onText = reviews::onText,
+                        onSend = reviews::send,
+                        onRetry = reviews::refresh
+                    )
+                }
             )
         }
         entry<FormKey> { key ->

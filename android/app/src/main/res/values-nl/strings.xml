@@ -187,4 +187,30 @@
     <string name="search_within_you">Binnen %1$d km van waar je bent</string>
     <string name="search_nearest_district">Dichtst bij %1$s eerst</string>
     <string name="offline_notice">Geen verbinding. Dit is de lijst van de vorige keer.</string>
+
+    <!-- Reviews and reports -->
+    <string name="review_title">Beoordeling</string>
+    <string name="review_loading">Laden…</string>
+    <string name="review_none_yet">De koper heeft nog geen beoordeling geschreven.</string>
+    <string name="review_by">Door %1$s</string>
+    <string name="review_stars">%1$d van 5 sterren</string>
+    <string name="review_text">Hoe ging het?</string>
+    <string name="action_send_review">Beoordeling versturen</string>
+    <string name="validation_review">Kies het aantal sterren en schrijf een paar woorden.</string>
+    <string name="error_already_reviewed">Je hebt deze verkoop al beoordeeld.</string>
+    <string name="seller_title">Verkoper</string>
+    <string name="seller_no_reviews">Nog geen beoordelingen.</string>
+    <string name="seller_average">%1$.1f van 5 sterren, %2$d beoordelingen</string>
+    <string name="action_seller_reviews">Beoordelingen van %1$s</string>
+    <string name="action_my_reviews">Beoordelingen over jou</string>
+    <string name="action_report_listing">Advertentie melden</string>
+    <string name="action_report_user">Gebruiker melden</string>
+    <string name="report_details">Toelichting (niet verplicht)</string>
+    <string name="action_send_report">Melding versturen</string>
+    <string name="report_thanks">Bedankt. Je melding is opgeslagen.</string>
+    <string name="validation_reason">Kies een reden.</string>
+    <string name="reason_spam">Spam of reclame</string>
+    <string name="reason_fraud">Fraude of oplichting</string>
+    <string name="reason_offensive">Beledigend</string>
+    <string name="reason_other">Iets anders</string>
 </resources>

@@ -18,6 +18,7 @@ fun ApiException.messageRes(): Int = when (code) {
     "BUSY" -> R.string.error_busy
     "OWN_LISTING" -> R.string.error_own_listing
     "WRONG_ROLE" -> R.string.error_forbidden
+    "ALREADY_REVIEWED" -> R.string.error_already_reviewed
     "TOO_MANY_PHOTOS" -> R.string.error_too_many_photos
     "TOO_MANY_SEARCHES" -> R.string.error_too_many_searches
     else -> when (status) {

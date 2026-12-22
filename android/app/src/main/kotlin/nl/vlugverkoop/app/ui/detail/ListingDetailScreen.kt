@@ -62,7 +62,9 @@ fun ListingDetailScreen(
     onTakePhoto: () -> Unit = {},
     onPickPhoto: (Uri) -> Unit = {},
     onDeletePhoto: (Int) -> Unit = {},
-    onToggleFavorite: () -> Unit = {}
+    onToggleFavorite: () -> Unit = {},
+    onOpenSeller: (Int) -> Unit = {},
+    onReport: () -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
@@ -99,7 +101,7 @@ fun ListingDetailScreen(
         }
     ) { modifier ->
         LoadableContent(state.listing, onRetry, modifier) {
-            Details(it, state.isOwn, state.busy, onReserve) {
+            Details(it, state.isOwn, state.busy, onReserve, onOpenSeller, onReport) {
                 Photos(it.photos, canChange, state.busy, onDelete = { id -> photoToDelete = id })
                 if (canChange) {
                     PhotoButtons(
@@ -154,6 +156,8 @@ private fun Details(
     isOwn: Boolean,
     busy: Boolean,
     onReserve: () -> Unit,
+    onOpenSeller: (Int) -> Unit,
+    onReport: () -> Unit,
     photos: @Composable () -> Unit
 ) {
     val locale = currentLocale()
@@ -203,9 +207,19 @@ private fun Details(
             stringResource(R.string.listing_district, listing.district.name, listing.district.city)
         )
 
+        TextButton(onClick = { onOpenSeller(listing.seller.id) }) {
+            Text(
+                if (isOwn) stringResource(R.string.action_my_reviews)
+                else stringResource(R.string.action_seller_reviews, listing.seller.displayName)
+            )
+        }
+
         if (!isOwn && listing.status == ListingStatus.AVAILABLE) {
             BusyButton(stringResource(R.string.action_reserve), busy, onReserve)
             Text(stringResource(R.string.reserve_hint), style = MaterialTheme.typography.bodySmall)
+        }
+        if (!isOwn) {
+            TextButton(onClick = onReport) { Text(stringResource(R.string.action_report_listing)) }
         }
     }
 }

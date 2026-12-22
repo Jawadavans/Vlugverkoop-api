@@ -12,9 +12,11 @@ import io.ktor.client.engine.okhttp.OkHttp
 import nl.vlugverkoop.app.data.AccountRepository
 import nl.vlugverkoop.app.data.ApiAccountRepository
 import nl.vlugverkoop.app.data.ApiFavoriteRepository
+import nl.vlugverkoop.app.data.ApiReviewRepository
 import nl.vlugverkoop.app.data.ApiSavedSearchRepository
 import nl.vlugverkoop.app.data.DataStoreSettings
 import nl.vlugverkoop.app.data.FavoriteRepository
+import nl.vlugverkoop.app.data.ReviewRepository
 import nl.vlugverkoop.app.data.SavedSearchRepository
 import nl.vlugverkoop.app.data.SettingsStore
 import nl.vlugverkoop.app.data.cache.CacheDatabase
@@ -44,6 +46,7 @@ class AppContainer(context: Context) {
     val listings: ListingRepository = ApiListingRepository(api, RoomListingCache(cache.listings()))
     val favorites: FavoriteRepository = ApiFavoriteRepository(api)
     val searches: SavedSearchRepository = ApiSavedSearchRepository(api)
+    val reviews: ReviewRepository = ApiReviewRepository(api)
     val settings: SettingsStore = DataStoreSettings(context.settingsDataStore)
     val reservations: ReservationRepository = ApiReservationRepository(api)
 }
