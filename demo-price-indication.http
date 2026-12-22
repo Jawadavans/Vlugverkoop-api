@@ -1,5 +1,7 @@
 ### ---------- PRICE INDICATION DEMO ----------
-### Start the server first (./gradlew run), then run these requests one by one.
+### Start the server with fresh demo data, then run these requests one by one:
+###   ./gradlew run --args="-P:database.reset=true"
+### Without the reset, changes from earlier runs stay and the numbers below no longer match.
 
 ### ---------- SCOOTERS ----------
 

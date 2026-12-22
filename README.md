@@ -1,39 +1,22 @@
-# Vlugverkoop
+# VlugVerkoop
 
-This project was created using the [Ktor Project Generator](https://start.ktor.io).
+A marketplace for cars, motorcycles and scooters. This repository holds the Ktor backend; the
+Android app follows in the folder `android/`.
 
-Here are some useful links to get you started:
+## Run
 
-* [Ktor Documentation](https://ktor.io/docs/home.html)
-* [Ktor GitHub page](https://github.com/ktorio/ktor)
-* [Ktor Slack chat](https://app.slack.com/client/T09229ZC6/C0A974TJ9). [Request an invite](https://surveys.jetbrains.com/s3/kotlin-slack-sign-up).
+You need JDK 21.
 
-## Features
+| Command | What it does |
+|---------|--------------|
+| `./gradlew run` | Starts the server on http://127.0.0.1:8080 |
+| `./gradlew run --args="-P:database.reset=true"` | Starts with fresh demo data. **Throws away all stored data.** |
+| `./gradlew test` | Runs the tests (each with its own database in memory) |
 
-Here's a list of features included in this project:
+The data is stored in `data/`, which is not in git. The API documentation is at
+http://127.0.0.1:8080/openapi. `requests.http` and `demo-price-indication.http` hold example requests.
 
-| Name                                                                                  | Description                                                                        |
-|---------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [Status Pages](https://start.ktor.io/p/io.ktor/server-status-pages)                   | Provides exception handling for routes                                             |
-| [Content Negotiation](https://start.ktor.io/p/io.ktor/server-content-negotiation)     | Provides automatic content conversion according to Content-Type and Accept headers |
-| [kotlinx.serialization](https://start.ktor.io/p/io.ktor/server-kotlinx-serialization) | Handles JSON serialization using kotlinx.serialization library                     |
-| [Exposed](https://start.ktor.io/p/org.jetbrains/server-exposed)                       | Adds Exposed database to your application                                          |
-| [Swagger](https://start.ktor.io/p/io.ktor/server-swagger)                             | Serves Swagger UI for your project                                                 |
-| [Call Logging](https://start.ktor.io/p/io.ktor/server-call-logging)                   | Logs client requests                                                               |
+## Documentation
 
-## Building & Running
-
-To build or run the project, use one of the following tasks:
-
-| Task              | Description       |
-|-------------------|-------------------|
-| `./gradlew test`  | Run the tests     |
-| `./gradlew build` | Build the project |
-| `./gradlew run`   | Run the server    |
-
-If the server starts successfully, you'll see the following output:
-
-```
-2024-12-04 14:32:45.584 [main] INFO  Application - Application started in 0.303 seconds.
-2024-12-04 14:32:45.682 [main] INFO  Application - Responding at http://0.0.0.0:8080
-```
+- [Database design](docs/database.md)
+- [Deviations from the plan](docs/deviations-from-plan.md)

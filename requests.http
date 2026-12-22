@@ -1,3 +1,9 @@
+### The data is stored in data/vlugverkoop.mv.db and stays after a restart.
+### Before a demo, start the server once with fresh demo data:
+###   ./gradlew run --args="-P:database.reset=true"
+### Number 1 and 2 of every vehicle type are free to change and delete.
+### Number 3 to 6 belong to a listing: changing them here gives 409.
+
 ### ---------- CARS ----------
 
 ### Get all cars
@@ -78,6 +84,22 @@ DELETE http://127.0.0.1:8080/cars/1
 
 ### Delete a car that does not exist (404)
 DELETE http://127.0.0.1:8080/cars/99
+
+### Update a car that belongs to a listing (409)
+PUT http://127.0.0.1:8080/cars/3
+Content-Type: application/json
+
+{
+  "brand": "BMW",
+  "model": "3 Series",
+  "year": 2016,
+  "price": 17950.0,
+  "mileage": 121000,
+  "doors": 4
+}
+
+### Delete a car that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/cars/3
 
 ### ---------- SCOOTERS ----------
 
@@ -162,6 +184,22 @@ DELETE http://127.0.0.1:8080/scooters/1
 
 ### Delete a scooter that does not exist (404)
 DELETE http://127.0.0.1:8080/scooters/99
+
+### Update a scooter that belongs to a listing (409)
+PUT http://127.0.0.1:8080/scooters/3
+Content-Type: application/json
+
+{
+  "brand": "Kymco",
+  "model": "Agility",
+  "year": 2020,
+  "price": 1295.0,
+  "mileage": 6300,
+  "maxSpeedKmh": 25
+}
+
+### Delete a scooter that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/scooters/3
 
 ### ---------- MOTORCYCLES ----------
 
@@ -275,6 +313,25 @@ DELETE http://127.0.0.1:8080/motorcycles/1
 ### Delete a motorcycle that does not exist (404)
 DELETE http://127.0.0.1:8080/motorcycles/99
 
+### Update a motorcycle that belongs to a listing (409)
+PUT http://127.0.0.1:8080/motorcycles/3
+Content-Type: application/json
+
+{
+  "brand": "BMW",
+  "model": "R 1250 GS",
+  "year": 2020,
+  "price": 14950.0,
+  "mileage": 33000,
+  "engineCc": 1254,
+  "powerKw": 100,
+  "style": "TOURING",
+  "licenseCategory": "A"
+}
+
+### Delete a motorcycle that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/motorcycles/3
+
 ### ---------- LICENCE PLATE CHECK (RDW) ----------
 ### These requests go to the real RDW Open Data, so they need internet.
 
@@ -283,3 +340,20 @@ GET http://127.0.0.1:8080/plates/ab-123-c
 
 ### Check a plate that is not a valid Dutch plate (400 PLATE_INVALID)
 GET http://127.0.0.1:8080/plates/AB-12-C
+
+### ---------- LISTINGS ----------
+
+### All available listings
+GET http://127.0.0.1:8080/listings
+
+### Only scooters between 1000 and 2000 euro
+GET http://127.0.0.1:8080/listings?type=SCOOTER&minPrice=1000&maxPrice=2000
+
+### A filter that is not valid (400 with errors)
+GET http://127.0.0.1:8080/listings?type=BOAT
+
+### One listing: vehicle, seller and district, never the exact location
+GET http://127.0.0.1:8080/listings/5
+
+### A listing that does not exist (404)
+GET http://127.0.0.1:8080/listings/99
