@@ -25,6 +25,7 @@ private const val MOTORCYCLE_NOT_FOUND = "Motorcycle not found"
  * Error handling:
  * - 404 Not Found: the motorcycle does not exist (body is a [ValidationErrorResponse]).
  * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
+ * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
  */
 fun Route.motorcycleRoutes(repository: MotorcycleRepository) {
     route("/motorcycles") {
@@ -87,15 +88,15 @@ fun Route.motorcycleRoutes(repository: MotorcycleRepository) {
                 return@post
             }
 
-            val motorcycle = request.toMotorcycle(repository.nextId())
+            val motorcycle = request.toMotorcycle(NEW_ID)
             val errors = motorcycle.validate()
             if (errors.isNotEmpty()) {
                 call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
                 return@post
             }
 
-            repository.add(motorcycle)
-            call.respond(HttpStatusCode.Created, motorcycle.toResponse())
+            val stored = repository.add(motorcycle)
+            call.respond(HttpStatusCode.Created, stored.toResponse())
         }
 
         // PUT /motorcycles/{id} → replaces an existing listing, for example after a price change

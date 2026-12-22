@@ -11,14 +11,14 @@ class StartupTest {
 
     @Test
     fun `the API documentation is served`() = testApplication {
-        configure()
+        configureTestApp()
 
         assertEquals(HttpStatusCode.OK, client.get("/openapi").status)
     }
 
     @Test
     fun `the unprotected template endpoints are gone`() = testApplication {
-        configure()
+        configureTestApp()
 
         assertEquals(HttpStatusCode.NotFound, client.get("/").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/json/kotlinx-serialization").status)

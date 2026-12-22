@@ -48,6 +48,9 @@ class Scooter(
         if (model.isBlank()) {
             errors.add("model is required")
         }
+        if (brand.length > MAX_NAME_LENGTH || model.length > MAX_NAME_LENGTH) {
+            errors.add("brand and model must be at most $MAX_NAME_LENGTH characters")
+        }
         if (price <= 0) {
             errors.add("price must be greater than 0")
         }

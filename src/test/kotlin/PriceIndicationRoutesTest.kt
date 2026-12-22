@@ -20,7 +20,7 @@ class PriceIndicationRoutesTest {
 
     @Test
     fun `scooter price indication gives 200, 400 for an invalid id and 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
 
         // Scooter 4 (Peugeot Kisbee, 45 km/h) is compared with the other 45 km/h scooters 1 and 6
         val response = client.get("/scooters/4/price-indication")
@@ -50,7 +50,7 @@ class PriceIndicationRoutesTest {
 
     @Test
     fun `car price indication gives 200, 400 for an invalid id and 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
 
         // Car 1 (Volkswagen Golf, 2018): every other car is at most 5 years older or newer
         val response = client.get("/cars/1/price-indication")
@@ -74,7 +74,7 @@ class PriceIndicationRoutesTest {
 
     @Test
     fun `motorcycle price indication gives 200, 400 for an invalid id and 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
 
         // Motorcycle 1 (Yamaha MT-07, A2) has only one other A2 motorcycle: not enough data
         val response = client.get("/motorcycles/1/price-indication")

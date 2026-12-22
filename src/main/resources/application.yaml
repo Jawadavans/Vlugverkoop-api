@@ -1,3 +1,9 @@
+database:
+  # An H2 file, so the data survives a restart. Start once with -P:database.reset=true
+  # to throw everything away and load the demo data again.
+  url: "jdbc:h2:file:./data/vlugverkoop;DB_CLOSE_DELAY=-1"
+  reset: false
+
 ktor:
   deployment:
     port: 8080

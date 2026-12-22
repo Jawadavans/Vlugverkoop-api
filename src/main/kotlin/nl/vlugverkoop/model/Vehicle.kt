@@ -49,6 +49,9 @@ abstract class Vehicle(
     }
 
     companion object {
+        /** Longest brand or model name the database can hold. */
+        const val MAX_NAME_LENGTH = 50
+
         private const val DEPRECIATION_PER_YEAR = 0.08
         private const val MAX_AGE_YEARS = 10
     }

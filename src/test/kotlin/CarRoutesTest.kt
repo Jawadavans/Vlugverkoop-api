@@ -40,7 +40,7 @@ class CarRoutesTest {
 
     @Test
     fun `GET returns and filters cars, and POST only stores valid ones`() = testApplication {
-        configure()
+        configureTestApp()
 
         // GET: all cars, with their details
         val all = client.get("/cars")
@@ -109,7 +109,7 @@ class CarRoutesTest {
 
     @Test
     fun `PUT replaces and DELETE removes a car, both giving 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
 
         // PUT on an existing car: 200, replaced in place, no extra listing
         val replaced = client.put("/cars/1") {
@@ -160,7 +160,7 @@ class CarRoutesTest {
 
     @Test
     fun `every filter works on its own and combined, and invalid filters give 400`() = testApplication {
-        configure()
+        configureTestApp()
 
         suspend fun ids(query: String) =
             Json.decodeFromString<List<CarResponse>>(client.get("/cars?$query").bodyAsText()).map { it.id }

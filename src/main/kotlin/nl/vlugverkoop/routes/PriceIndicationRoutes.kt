@@ -74,8 +74,8 @@ private fun <T : Vehicle> Route.priceIndicationRoute(
     basePath: String,
     notFoundMessage: String,
     indicator: PriceIndicator<T>,
-    findById: (Int) -> T?,
-    findAll: () -> List<T>
+    findById: suspend (Int) -> T?,
+    findAll: suspend () -> List<T>
 ) {
     get("$basePath/{id}/price-indication") {
         val id = call.parameters["id"]?.toIntOrNull()

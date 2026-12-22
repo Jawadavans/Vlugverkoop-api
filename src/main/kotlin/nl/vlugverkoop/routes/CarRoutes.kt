@@ -23,6 +23,7 @@ private const val CAR_NOT_FOUND = "Car not found"
  * Error handling:
  * - 404 Not Found: the car does not exist (body is a [ValidationErrorResponse]).
  * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
+ * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
  */
 fun Route.carRoutes(repository: CarRepository) {
     route("/cars") {
@@ -74,15 +75,15 @@ fun Route.carRoutes(repository: CarRepository) {
                 return@post
             }
 
-            val car = request.toCar(repository.nextId())
+            val car = request.toCar(NEW_ID)
             val errors = car.validate()
             if (errors.isNotEmpty()) {
                 call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
                 return@post
             }
 
-            repository.add(car)
-            call.respond(HttpStatusCode.Created, car.toResponse())
+            val stored = repository.add(car)
+            call.respond(HttpStatusCode.Created, stored.toResponse())
         }
 
         // PUT /cars/{id} → replaces an existing listing, for example after a price change
