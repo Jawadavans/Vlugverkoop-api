@@ -7,16 +7,44 @@ Android app follows in the folder `android/`.
 
 You need JDK 21.
 
+The server signs login tokens with a secret that you provide in the environment variable
+`JWT_SECRET` (at least 32 characters). It is never stored in git. Without it the server does not
+start.
+
+```sh
+# macOS or Linux
+cp .env.example .env          # then put a value after JWT_SECRET=, from: openssl rand -base64 48
+set -a && source .env && set +a
+./gradlew run
+```
+
+```bat
+:: Windows (Command Prompt)
+set JWT_SECRET=put-your-own-long-random-value-here-min-32
+gradlew.bat run
+```
+
+In IntelliJ: Run → Edit Configurations → Environment variables. The `.env` file is not read
+automatically.
+
 | Command | What it does |
 |---------|--------------|
 | `./gradlew run` | Starts the server on http://127.0.0.1:8080 |
 | `./gradlew run --args="-P:database.reset=true"` | Starts with fresh demo data. **Throws away all stored data.** |
 | `./gradlew test` | Runs the tests (each with its own database in memory) |
 
-The data is stored in `data/`, which is not in git. The API documentation is at
+The demo sellers are `sanne@example.com`, `daan@example.com` and `noor@example.com` with the
+password `demo-password`. They only exist in the demo data and are **only for use on your own
+computer**: the server listens on all network interfaces, so do not run the demo data on a network
+you do not trust.
+
+The data is stored in `data/`, which is not in git. A database file from phase 1 has no passwords:
+start once with the reset. The API documentation is at
 http://127.0.0.1:8080/openapi. `requests.http` and `demo-price-indication.http` hold example requests.
 
 ## Documentation
 
 - [Database design](docs/database.md)
+- [Accounts, permissions and `version`](docs/authentication.md)
+- [Changes to shared code, in Dutch](docs/changes-for-team.md)
 - [Deviations from the plan](docs/deviations-from-plan.md)

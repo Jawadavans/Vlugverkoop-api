@@ -1,0 +1,99 @@
+# Wat is er in onze gedeelde code veranderd
+
+Voor Jawad en Younes. Per wijziging: wat er was, wat er nu staat en waarom. Dit bestand wordt na
+elke fase bijgewerkt.
+
+## Eerst dit: zo start je de server nu
+
+De server start alleen met de omgevingsvariabele `JWT_SECRET` (minimaal 32 tekens). Hoe je die zet
+staat in de [README](../README.md#run). Heb je nog een databasebestand in `data/`, start dan één
+keer met `./gradlew run --args="-P:database.reset=true"`. Voor `./gradlew test` hoef je niets in te
+stellen.
+
+## Fase 1: een echte database
+
+### `nextId()` bestaat niet meer
+- **Was:** elke repository had een lijst in het geheugen. De route vroeg `nextId()` en maakte daarmee
+  het voertuig: `request.toCar(repository.nextId())`.
+- **Nu:** `request.toCar(NEW_ID)` en daarna `val stored = repository.add(car)`. `add` geeft het
+  voertuig terug met het nummer dat de database koos.
+- **Waarom:** bij twee aanvragen tegelijk kon `nextId()` twee keer hetzelfde nummer geven. De
+  database deelt nu nummers uit en gebruikt een nummer nooit twee keer.
+
+### De repositories praten met de database
+- **Was:** een `mutableList`. Na een herstart was alles weg.
+- **Nu:** tabellen in H2 (zie [database.md](database.md)). De functies zijn `suspend`.
+- **Waarom:** advertenties en reserveringen moeten bewaard blijven. `suspend` zorgt dat het wachten op
+  de database geen request-thread vasthoudt.
+- Dezelfde filters werken nog precies zo. Ze gebeuren nog in Kotlin.
+
+### Merk en model: maximaal 50 tekens
+- **Was:** geen maximum.
+- **Nu:** `validate()` van `Car`, `Motorcycle` en `Scooter` meldt
+  `brand and model must be at most 50 characters`. Het getal staat in `Vehicle.MAX_NAME_LENGTH`.
+- **Waarom:** de kolom in de database is 50 tekens breed. Zonder deze controle gaf een lange naam een
+  serverfout (500) in plaats van een duidelijke 400.
+
+### `VehicleResponse`
+- **Was:** `CarResponse`, `MotorcycleResponse` en `ScooterResponse` stonden los.
+- **Nu:** ze horen bij de `sealed interface VehicleResponse` en hebben `@SerialName("CAR")` enzovoort.
+- **Waarom:** een advertentie kan elk soort voertuig bevatten. In de JSON van `/listings` staat
+  daarom `"type": "CAR"`. De JSON van `/cars`, `/motorcycles` en `/scooters` is niet veranderd.
+
+### Kleinere dingen
+- Een voertuig dat bij een advertentie hoort, kun je niet via de voertuigroutes wijzigen of wissen
+  (409). Anders kon iemand buiten de advertentie om de prijs veranderen.
+- De routes van de prijsindicatie kregen alleen `suspend`. De prijsberekening zelf is niet veranderd.
+- De voorbeeldcode van het Ktor-template (`/users`, `documentation.yaml`, `ServerTest`) is weg.
+  Swagger op `/openapi` maakt de beschrijving nu uit de routes zelf.
+
+## Fase 2: inloggen
+
+### POST, PUT en DELETE van voertuigen vragen om inloggen
+- **Was:** iedereen kon voertuigen toevoegen, wijzigen en wissen.
+- **Nu:** die drie staan in `authenticate(AUTH_JWT) { ... }`. Zonder token krijg je 401. GET is nog open.
+- **Waarom:** nu er accounts zijn, mag niemand anoniem gegevens veranderen.
+- **Voor jullie:** in `requests.http` log je eerst in; daarna gaat het token vanzelf mee. In tests
+  gebruik je `val client = authorizedClient()`. De controles in de bestaande tests zijn niet
+  veranderd.
+- **Bekende beperking:** een voertuig zonder advertentie heeft geen eigenaar. Elke ingelogde
+  gebruiker mag het wijzigen.
+
+### Eén functie slaat een voertuig op
+- **Was:** elke repository deed zelf twee inserts (in `vehicles` en in zijn eigen tabel).
+- **Nu:** `insertVehicle` en `updateVehicle` in `VehicleStorage.kt` doen beide tabellen. De
+  repositories en het plaatsen van een advertentie gebruiken dezelfde functies.
+- **Waarom:** een advertentie en zijn voertuig moeten in één transactie worden opgeslagen, en die
+  code wil je niet op twee plekken hebben.
+
+### `Create...Request` hoort bij `CreateVehicleRequest`
+- **Was:** drie losse klassen.
+- **Nu:** ze horen bij de `sealed interface CreateVehicleRequest` en hebben `@SerialName`.
+- **Waarom:** `POST /listings` kan een auto, motor of scooter bevatten; `"type"` zegt welke. Voor
+  `/cars` enzovoort verandert er niets.
+
+### `NaN` en `Infinity` worden geweigerd
+- **Was:** Ktor accepteerde `"price": NaN`. Dat kwam door de controle `price <= 0` heen, werd
+  opgeslagen en daarna gaf de hele lijst een serverfout.
+- **Nu:** in `Serialization.kt` staat `allowSpecialFloatingPointValues = false`. Zo'n aanvraag krijgt
+  400. Jullie `validate()` hoefde niet te veranderen.
+
+## Documenten die niet meer kloppen
+
+Deze heb ik niet aangepast, ze zijn van jullie:
+
+| Document | Wat niet meer klopt |
+|----------|---------------------|
+| `CAR-LEERDOCUMENT.md` | `toCar(nextId)`; opslag in het geheugen; POST/PUT/DELETE zonder inloggen |
+| `CAR-UITLEG.md` | "Auto's staan nu in het geheugen"; inloggen ontbreekt |
+| `MOTORCYCLE-UITLEG.md` | "Motoren staan nu in het geheugen"; inloggen ontbreekt |
+| `PRIJSINDICATIE-UITLEG.md` | De server starten kan niet meer zonder `JWT_SECRET`; `POST /motorcycles` vraagt om inloggen |
+
+## Vragen die een docent kan stellen
+
+- **Waarom gebruiken jullie `nextId()` niet meer?** De database deelt de nummers uit, ook als twee
+  aanvragen tegelijk binnenkomen.
+- **Waarom is de functie in de repository `suspend`?** Zodat het wachten op de database de
+  request-thread vrijlaat.
+- **Wat gebeurt er bij `POST /cars` zonder token?** Ktor antwoordt 401 voordat de route wordt
+  uitgevoerd.

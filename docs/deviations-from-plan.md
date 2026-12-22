@@ -20,4 +20,6 @@ agreed that Abram builds the whole app.
 | Routes, service, repository | Routes and repository; business rules in the model classes | Fewer layers to explain while there is little logic |
 | `VehicleFactory` | A `when` on the vehicle type | One expression does the same job |
 | Strategy pattern for filters | Strategy pattern for the price indication; filters are plain conditions | Simpler |
+| Old vehicle routes open to everyone | Changing needs a login | Accounts exist now; nobody should change data anonymously |
+| Not in the plan | `GET /districts` | Picking a place by hand when PDOK fails or there is no location permission |
 | Fuel, body type and transmission on a vehicle | Not built | Not part of period 1 or the current assignment |

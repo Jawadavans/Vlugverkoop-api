@@ -20,7 +20,7 @@ The function is `suspend`: the request pauses until the database is done. A thre
 
 **No connection pool.** H2 runs inside the server process, so opening a connection is cheap.
 
-## Tables (phase 1)
+## Tables (phase 1 and 2)
 
 ```mermaid
 erDiagram
@@ -31,7 +31,7 @@ erDiagram
     vehicles ||--o| motorcycles : "is a"
     vehicles ||--o| scooters : "is a"
 
-    users { int id PK  string email UK  string display_name }
+    users { int id PK  string email UK  string display_name  string password_hash }
     districts { string code PK  string name  string city  double center_latitude  double center_longitude }
     vehicles { int id PK  string type  string brand  string model  int build_year  double price  int mileage }
     cars { int id PK  int vehicle_id FK  int doors }
@@ -64,8 +64,9 @@ becomes two rows:
 |----|------------|---------------|
 | 1  | 7          | 45            |
 
-1. **Saving** (`ScooterRepository.add`): first the row in `vehicles`, because the row in `scooters`
-   needs its id. Both happen in one transaction: both rows are stored, or neither.
+1. **Saving** (`insertVehicle`): first the row in `vehicles`, because the row in `scooters`
+   needs its id. Both happen in one transaction: both rows are stored, or neither. A new listing is
+   the third row in that same transaction.
 2. **Reading** (`toScooter`): an inner join of `scooters` and `vehicles` gives one row with every
    column, from which the constructor of `Scooter` is called.
 3. **Deleting**: the row in `vehicles` is deleted and the database removes the `scooters` row with it
@@ -91,14 +92,18 @@ becomes two rows:
 The database does not check that `vehicles.type` matches the subclass table that holds the row. The
 repositories guarantee it, by writing both rows in one transaction.
 
-A new vehicle type needs a new table, a new subclass, a repository and a branch in the two `when`
-expressions (`ListingRepository`, `toVehicleResponse`). The existing tables do not change.
+A new vehicle type needs a new table, a new subclass, a request and response class and a branch in
+the `when` expressions (`VehicleStorage`, `ListingRepository`, `CreateVehicleRequest.validated`,
+`toVehicleResponse`). The existing tables do not change.
 
 ## Price and listings
 
 The price is stored once, in `vehicles`. The vehicle routes can create a vehicle without a listing,
 and that vehicle needs a price too. A listing reads the price through the join.
 It is a `double` because the domain model already uses `Double`.
+
+A request for a listing has the price inside `vehicle`. The answer shows it twice (`price` and
+`vehicle.price`); both come from the one column `vehicles.price`.
 
 A vehicle that belongs to a listing cannot be changed or deleted through `/cars`, `/motorcycles` or
 `/scooters` (409 Conflict). The foreign key from `listings` also stops the database from deleting it.
@@ -110,7 +115,8 @@ A vehicle that belongs to a listing cannot be changed or deleted through `/cars`
 
 ## Demo data
 
-An empty database is filled with 3 made-up sellers, 6 vehicles of every type and listings for
+An empty database is filled with 3 made-up sellers (`sanne@`, `daan@` and `noor@example.com`,
+password `demo-password`, only for your own computer), 6 vehicles of every type and listings for
 number 3 to 6 of each type. To start over:
 
 ```sh
