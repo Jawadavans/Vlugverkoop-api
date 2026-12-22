@@ -62,3 +62,13 @@ Choices made while building, with the reason. Choices that differ from the team'
 | Location with Android's `LocationManager`, asked once | No Google Play services needed | Fused Location Provider from Play services |
 | One circle per district on the map, with a count | All listings of a district have the same point | A marker per listing, which would overlap |
 | Map tiles from OpenFreeMap | Free and without a key; credits shown by MapLibre | Google Maps (needs a key and a payment account) |
+
+## Phase 7: reviews and reports
+
+| Choice | Why | Rejected |
+|---|---|---|
+| A review points to its reservation only | Buyer and seller follow from it and cannot disagree with it | Storing both again |
+| A review needs stars and a text, and cannot be changed | The assignment asks for both; nothing to explain about editing | Stars only; editing afterwards |
+| Reading a seller's reviews needs no account | A buyer looks before registering | Only logged in |
+| One report per person per listing or user; reporting again gives 204 | One account cannot fill the table | Unlimited reports |
+| A reported listing is withdrawn instead of deleted | Deleting would remove what was reported | Deleting it and the reports |

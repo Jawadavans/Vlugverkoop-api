@@ -796,3 +796,59 @@ Authorization: Bearer {{token}}
 ### Daan removes it (204)
 DELETE http://127.0.0.1:8080/me/searches/{{searchId}}
 Authorization: Bearer {{daanToken}}
+
+### ---------- REVIEWS ----------
+
+### Daan reviews the sale of listing 1, completed above (201)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "rating": 5, "text": "Netjes geregeld" }
+
+### A second review of the same sale (409)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "rating": 1, "text": "Toch niet" }
+
+### The seller cannot review (403)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "rating": 5, "text": "Zelf gedaan" }
+
+### What buyers said about Sanne; no account needed
+GET http://127.0.0.1:8080/users/1/reviews
+
+### ---------- REPORTS ----------
+
+### Daan reports a listing (204)
+POST http://127.0.0.1:8080/listings/7/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "FRAUD", "details": "Vraagt geld vooraf" }
+
+### Daan reports a user (204)
+POST http://127.0.0.1:8080/users/1/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "SPAM" }
+
+### Sanne cannot report her own listing (403)
+POST http://127.0.0.1:8080/listings/7/reports
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reason": "OTHER" }
+
+### A reason that does not exist (400)
+POST http://127.0.0.1:8080/users/1/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "BORING" }

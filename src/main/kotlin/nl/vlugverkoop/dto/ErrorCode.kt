@@ -33,5 +33,8 @@ enum class ErrorCode {
     TOO_MANY_PHOTOS,
 
     /** You already keep the maximum number of searches. */
-    TOO_MANY_SEARCHES
+    TOO_MANY_SEARCHES,
+
+    /** This reservation has a review already. */
+    ALREADY_REVIEWED
 }

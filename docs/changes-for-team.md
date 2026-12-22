@@ -141,3 +141,10 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
 - Alleen nieuwe tabellen; bestaande tabellen zijn niet veranderd. Jullie voertuigroutes ook niet.
 - In de app: foto's, afstandsfilter, kaart, favorieten, bewaarde zoekopdrachten en een lijst die ook
   zonder verbinding te zien is. De app vraagt nu toestemming voor camera en locatie; weigeren mag.
+
+## Fase 7 (server): beoordelingen en meldingen
+
+- Nieuw: `GET`/`POST /reservations/{id}/review`, `GET /users/{id}/reviews`,
+  `POST /listings/{id}/reports`, `POST /users/{id}/reports`.
+- Nieuwe tabellen `reviews` en `reports`. Meldingen worden alleen opgeslagen; er is geen beheerscherm.
+- Een gemelde advertentie wordt bij verwijderen alleen ingetrokken.

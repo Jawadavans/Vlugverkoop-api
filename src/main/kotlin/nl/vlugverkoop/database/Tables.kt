@@ -3,6 +3,7 @@ package nl.vlugverkoop.database
 import nl.vlugverkoop.model.LicenseCategory
 import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.MotorcycleStyle
+import nl.vlugverkoop.model.ReportReason
 import nl.vlugverkoop.model.ReservationStatus
 import nl.vlugverkoop.model.Vehicle
 import nl.vlugverkoop.model.VehicleType
@@ -12,6 +13,8 @@ import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 
 private const val ENUM_LENGTH = 20
 private const val NAME_LENGTH = 100
+private const val REVIEW_LENGTH = 1000
+private const val DETAILS_LENGTH = 500
 private const val EMAIL_LENGTH = 254
 private const val DISTRICT_CODE_LENGTH = 8
 private const val BCRYPT_HASH_LENGTH = 60
@@ -158,6 +161,31 @@ object SavedSearches : IntIdTable("saved_searches") {
     val districtCode = reference("district_code", Districts.code).nullable()
 }
 
+/** One review per completed reservation; who wrote it follows from the reservation. */
+object Reviews : IntIdTable("reviews") {
+    val reservationId = reference("reservation_id", Reservations).uniqueIndex()
+    val rating = integer("rating")
+
+    // Not called "text" or "comment": those are words of SQL
+    val reviewText = varchar("review_text", REVIEW_LENGTH)
+    val createdAt = long("created_at")
+}
+
+/** A report of a listing or of a user: exactly one of the two columns is filled. */
+object Reports : IntIdTable("reports") {
+    val reporterId = reference("reporter_id", Users)
+    val listingId = reference("listing_id", Listings).nullable().index()
+    val reportedUserId = reference("reported_user_id", Users).nullable()
+    val reason = enumerationByName("reason", ENUM_LENGTH, ReportReason::class)
+    val details = varchar("details", DETAILS_LENGTH)
+    val createdAt = long("created_at")
+
+    init {
+        uniqueIndex(reporterId, listingId)
+        uniqueIndex(reporterId, reportedUserId)
+    }
+}
+
 /** Every table, for creating and dropping the schema. */
 val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos, Favorites,
-    SavedSearches)
+    SavedSearches, Reviews, Reports)

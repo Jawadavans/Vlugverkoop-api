@@ -20,6 +20,9 @@ import nl.vlugverkoop.repository.DistrictRepository
 import nl.vlugverkoop.repository.ListingRepository
 import nl.vlugverkoop.repository.MotorcycleRepository
 import nl.vlugverkoop.repository.ReservationRepository
+import nl.vlugverkoop.repository.ReportRepository
+import nl.vlugverkoop.repository.ReviewRepository
+import nl.vlugverkoop.routes.reviewRoutes
 import nl.vlugverkoop.repository.ScooterRepository
 import nl.vlugverkoop.repository.UserRepository
 import nl.vlugverkoop.routes.accountRoutes
@@ -118,6 +121,9 @@ fun Application.configureRoutes(
             listings, reservations, FavoriteRepository(database), SavedSearchRepository(database), districts
         )
         reservationRoutes(reservationService, reservations, clock)
+        reviewRoutes(
+            users, listings, reservations, ReviewRepository(database, clock), ReportRepository(database, clock)
+        )
     }
 }
 

@@ -6,6 +6,7 @@ import nl.vlugverkoop.database.Districts
 import nl.vlugverkoop.database.Favorites
 import nl.vlugverkoop.database.ListingPhotos
 import nl.vlugverkoop.database.Listings
+import nl.vlugverkoop.database.Reports
 import nl.vlugverkoop.database.Motorcycles
 import nl.vlugverkoop.database.Scooters
 import nl.vlugverkoop.database.Users
@@ -171,7 +172,9 @@ class ListingRepository(private val database: Database, private val clock: Clock
         }
 
         var files = emptyList<String>()
-        if (findReservationsOfListing(id).isEmpty()) {
+        // A reported listing is kept too: deleting it would throw away what was reported
+        val reported = !Reports.selectAll().where { Reports.listingId eq id }.empty()
+        if (findReservationsOfListing(id).isEmpty() && !reported) {
             val vehicleId = checkNotNull(findVehicleId(id))
             // Everything that points to the listing first, then the listing, then the vehicle
             files = ListingPhotos.selectAll().where { ListingPhotos.listingId eq id }.map { it[ListingPhotos.fileName] }
