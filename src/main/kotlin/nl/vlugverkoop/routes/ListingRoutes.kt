@@ -50,7 +50,7 @@ fun Route.listingRoutes(
     route("/listings") {
 
         // GET /listings → the available listings, optionally filtered
-        // Example: /listings?type=SCOOTER&minPrice=1000&maxPrice=2000
+        // Example: /listings?type=SCOOTER&minPrice=1000&maxPrice=2000&search=vespa
         get {
             val query = call.request.queryParameters
             val errors = mutableListOf<String>()
@@ -63,7 +63,8 @@ fun Route.listingRoutes(
                 return@get
             }
 
-            call.respond(repository.findAvailable(type, minPrice, maxPrice).map { it.toResponse() })
+            val listings = repository.findAvailable(type, minPrice, maxPrice, query["search"])
+            call.respond(listings.map { it.toResponse() })
         }
 
         // GET /listings/{id} → one listing. Logging in is optional: it only matters for a withdrawn one.

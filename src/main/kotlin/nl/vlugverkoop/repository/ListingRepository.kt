@@ -35,6 +35,10 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -55,13 +59,24 @@ class ListingRepository(private val database: Database, private val clock: Clock
     /**
      * Returns the available listings that pass every filter. A filter that is null is skipped.
      * The database does the filtering.
+     *
+     * @param search every word must appear in the brand or the model, capitals do not matter.
      */
-    suspend fun findAvailable(type: VehicleType?, minPrice: Double?, maxPrice: Double?): List<Listing> =
+    suspend fun findAvailable(
+        type: VehicleType?,
+        minPrice: Double?,
+        maxPrice: Double?,
+        search: String? = null
+    ): List<Listing> =
         database.query {
             val query = publicListings().andWhere { Listings.status eq ListingStatus.AVAILABLE }
             type?.let { query.andWhere { Vehicles.type eq type } }
             minPrice?.let { query.andWhere { Vehicles.price greaterEq minPrice } }
             maxPrice?.let { query.andWhere { Vehicles.price lessEq maxPrice } }
+            search.orEmpty().split(" ").filter { it.isNotBlank() }.forEach { word ->
+                val pattern = containing(word.lowercase())
+                query.andWhere { (Vehicles.brand.lowerCase() like pattern) or (Vehicles.model.lowerCase() like pattern) }
+            }
             query.orderBy(Listings.id).map { it.toListing() }
         }
 
@@ -158,6 +173,12 @@ class ListingRepository(private val database: Database, private val clock: Clock
             rejectOpenRequests(id)
         }
         RemoveResult.REMOVED
+    }
+
+    /** A LIKE pattern for "contains this text", in which % and _ are ordinary characters. */
+    private fun containing(text: String): LikePattern {
+        val escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return LikePattern("%$escaped%", escapeChar = '\\')
     }
 
     private fun findVehicleId(listingId: Int) =

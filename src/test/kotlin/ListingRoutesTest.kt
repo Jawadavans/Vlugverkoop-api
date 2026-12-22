@@ -52,6 +52,30 @@ class ListingRoutesTest {
     }
 
     @Test
+    fun `GET listings can search on words in brand and model`() = testApplication {
+        configureTestApp()
+
+        suspend fun models(search: String): List<String> =
+            Json.decodeFromString<List<ListingResponse>>(client.get("/listings?search=$search").bodyAsText())
+                .map { listing ->
+                    when (val vehicle = listing.vehicle) {
+                        is CarResponse -> "${vehicle.brand} ${vehicle.model}"
+                        is MotorcycleResponse -> "${vehicle.brand} ${vehicle.model}"
+                        is ScooterResponse -> "${vehicle.brand} ${vehicle.model}"
+                    }
+                }
+
+        assertEquals(listOf("Volkswagen Polo"), models("POLO"))
+        assertEquals(listOf("Volkswagen Polo"), models("volkswagen+polo"))
+        assertEquals(listOf("Peugeot 208", "Peugeot Kisbee"), models("peugeot"))
+        assertEquals(emptyList(), models("peugeot+polo"))
+        // % and _ are ordinary characters, not wildcards
+        assertEquals(emptyList(), models("%25"))
+        assertEquals(emptyList(), models("_"))
+        assertEquals(12, models("").size)
+    }
+
+    @Test
     fun `GET listing by id returns the vehicle, seller and district, or 404 and 400`() = testApplication {
         configureTestApp()
 
