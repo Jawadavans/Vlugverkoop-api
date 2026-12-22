@@ -11,8 +11,8 @@ jwt:
 pdok:
   # PDOK Locatieserver: finds the district of a spot. Free, no key needed.
   baseUrl: "https://api.pdok.nl/bzk/locatieserver/search/v3_1"
-  # PDOK asks which application is calling
-  referer: "https://vlugverkoop.example/"
+  # PDOK asks which application is calling: our public repository
+  referer: "https://github.com/Jawadavans/Vlugverkoop-api"
 
 ktor:
   deployment:
