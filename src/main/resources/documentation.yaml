@@ -1,23 +1,26 @@
 openapi: "3.0.3"
 info:
-  title: "Application API"
-  description: "Application API"
+  title: "VlugVerkoop API"
+  description: "Marketplace API for cars, motorcycles and scooters."
   version: "1.0.0"
 servers:
-  - url: "http://0.0.0.0:8080"
+  - url: "http://127.0.0.1:8080"
 paths:
-  /:
+  /cars:
     get:
-      description: "Hello World!"
+      summary: "All cars, optionally filtered"
       responses:
         "200":
           description: "OK"
-          content:
-            text/plain:
-              schema:
-                type: "string"
-              examples:
-                Example#1:
-                  value: "Hello World!"
-components:
-  schemas: { }
+  /motorcycles:
+    get:
+      summary: "All motorcycles, optionally filtered"
+      responses:
+        "200":
+          description: "OK"
+  /scooters:
+    get:
+      summary: "All scooters, optionally filtered"
+      responses:
+        "200":
+          description: "OK"

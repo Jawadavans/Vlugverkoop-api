@@ -6,5 +6,4 @@ ktor:
       - nl.vlugverkoop.HttpKt.configureHttp
       - nl.vlugverkoop.SerializationKt.configureSerialization
       - nl.vlugverkoop.StatusPagesKt.configureStatusPages
-      - nl.vlugverkoop.ExposedKt.configureExposed
       - nl.vlugverkoop.RoutingKt.configureRouting
