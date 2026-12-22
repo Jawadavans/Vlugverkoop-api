@@ -1,0 +1,75 @@
+### ---------- PRICE INDICATION DEMO ----------
+### Start the server first (./gradlew run), then run these requests one by one.
+
+### ---------- SCOOTERS ----------
+
+### MAIN EXAMPLE - Scooter 6 (SYM Fiddle IV, 45 km/h, 2021, 7,400 km, 1895 euro)
+### Compared with a more expensive brand (1, Vespa) and a cheaper one (4, Peugeot), so brand evens out.
+###   Vespa:   same year, 3,200 km more             -> factor 0.904 -> 2395.60
+###   Kisbee:  1 year older, 4,900 km more          -> factor 0.773 -> 1352.75
+###   Median:  (2395.60 + 1352.75) / 2 = 1874.18    -> indication 1874
+###   Asking price 1895 is 1.1% above it            -> FAIR
+GET http://127.0.0.1:8080/scooters/6/price-indication
+
+### Scooter 4 (Peugeot Kisbee, 45 km/h): GOOD_DEAL, indication 2661
+### Careful: partly because it is compared with a Vespa, a brand that keeps its value (see "Beperkingen")
+GET http://127.0.0.1:8080/scooters/4/price-indication
+
+### Scooter 1 (Vespa Primavera, 45 km/h): TOO_EXPENSIVE, indication 1799
+GET http://127.0.0.1:8080/scooters/1/price-indication
+
+### Scooter 2 (Piaggio Zip, 25 km/h): FAIR, only compared with the 25 km/h scooters 3 and 5
+GET http://127.0.0.1:8080/scooters/2/price-indication
+
+### Scooter with an id that is not a number (400)
+GET http://127.0.0.1:8080/scooters/abc/price-indication
+
+### Scooter that does not exist (404)
+GET http://127.0.0.1:8080/scooters/99/price-indication
+
+### ---------- CARS ----------
+
+### Car 1 (Volkswagen Golf): TOO_EXPENSIVE, compared with all 5 other cars
+GET http://127.0.0.1:8080/cars/1/price-indication
+
+### Car 5 (Peugeot 208, 2015): GOOD_DEAL; the 2021 and 2022 cars are more than 5 years newer, so not compared
+GET http://127.0.0.1:8080/cars/5/price-indication
+
+### Car with an id that is not a number (400)
+GET http://127.0.0.1:8080/cars/abc/price-indication
+
+### Car that does not exist (404)
+GET http://127.0.0.1:8080/cars/99/price-indication
+
+### ---------- MOTORCYCLES ----------
+
+### Motorcycle 3 (BMW R 1250 GS, licence A): TOO_EXPENSIVE, compared with the A motorcycles 5 and 6
+GET http://127.0.0.1:8080/motorcycles/3/price-indication
+
+### Motorcycle 1 (Yamaha MT-07, licence A2): only 1 other A2 motorcycle, so NOT_ENOUGH_DATA
+GET http://127.0.0.1:8080/motorcycles/1/price-indication
+
+### Add a second A2 motorcycle ...
+POST http://127.0.0.1:8080/motorcycles
+Content-Type: application/json
+
+{
+  "brand": "Suzuki",
+  "model": "SV650",
+  "year": 2020,
+  "price": 5950.0,
+  "mileage": 16000,
+  "engineCc": 645,
+  "powerKw": 35,
+  "style": "NAKED",
+  "licenseCategory": "A2"
+}
+
+### ... and now motorcycle 1 does get an indication: FAIR, compared with 4 and the new 7
+GET http://127.0.0.1:8080/motorcycles/1/price-indication
+
+### Motorcycle with an id that is not a number (400)
+GET http://127.0.0.1:8080/motorcycles/abc/price-indication
+
+### Motorcycle that does not exist (404)
+GET http://127.0.0.1:8080/motorcycles/99/price-indication
