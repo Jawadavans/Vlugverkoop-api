@@ -24,3 +24,4 @@ agreed that Abram builds the whole app.
 | Not in the plan | `GET /districts` | Picking a place by hand when PDOK fails or there is no location permission |
 | Fuel, body type and transmission on a vehicle | Not built | Not part of period 1 or the current assignment |
 | A service layer for every feature | Only reservations have a service (`ReservationService`) | Only there is real logic around a transaction |
+| Plain HTTP in the app | Only in the debug build, and only to the computer the emulator runs on | A release build must use HTTPS |

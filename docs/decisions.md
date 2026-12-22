@@ -20,3 +20,17 @@ Choices made while building, with the reason. Choices that differ from the team'
 | The answer lists the allowed `actions` | The app does not repeat the rules | Rules in the app as well |
 | Deleting a withdrawn listing gives 409 | It is already gone for others; nothing to do | 204 again |
 | Someone who once asked can still open a withdrawn listing | History | Only the seller |
+
+## Phase 4: the Android app
+
+| Choice | Why | Rejected |
+|---|---|---|
+| Objects built by hand in `AppContainer` | A handful of objects; the dependencies are readable | Hilt |
+| `ApiClient` puts the full server address in front of each path | One line that is easy to follow | Ktor's `defaultRequest` |
+| Token encrypted with an Android Keystore key, stored in DataStore | `EncryptedSharedPreferences` is deprecated | Plain DataStore |
+| Three digits after a dot or comma are thousands | The app shows prices like 18.750, so people type that | Always reading a dot as a decimal point |
+| Extra permission and cleartext HTTP only in the debug source set | A release build must not have them | One manifest for both |
+| Password fields use `OutlinedTextField` with `PasswordVisualTransformation` (deprecated, works) | The replacement wants its own text state, apart from the ViewModel | `OutlinedSecureTextField` |
+| Room 2.8.5 (when the cache comes, phase 6) | Well documented and what the course material uses | Room 3 |
+| Coil comes in phase 6 | There are no pictures before that | Adding it unused |
+

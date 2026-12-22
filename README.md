@@ -1,9 +1,9 @@
 # VlugVerkoop
 
-A marketplace for cars, motorcycles and scooters. This repository holds the Ktor backend; the
-Android app follows in the folder `android/`.
+A marketplace for cars, motorcycles and scooters. This repository holds the Ktor backend and, in
+the folder `android/`, the Android app.
 
-## Run
+## Run the server
 
 You need JDK 21.
 
@@ -42,6 +42,23 @@ you do not trust.
 The data is stored in `data/`, which is not in git. A database file from phase 1 has no passwords:
 start once with the reset. The API documentation is at
 http://127.0.0.1:8080/openapi. `requests.http` and `demo-price-indication.http` hold example requests.
+
+## Run the app
+
+You need the Android SDK and an emulator (or Android Studio, which brings both). Open the folder
+`android/` in Android Studio, or from the command line:
+
+```sh
+cd android
+echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # macOS; Android Studio does this itself
+./gradlew installDebug                  # with an emulator running
+./gradlew testDebugUnitTest             # unit tests
+./gradlew connectedDebugAndroidTest     # screen tests on the emulator
+```
+
+Start the server first. The app talks to `http://10.0.2.2:8080`, which is your own computer as
+seen from the emulator. Another address: `./gradlew installDebug -PapiUrl=http://…`; plain HTTP
+only works to `10.0.2.2`, `127.0.0.1` and `localhost`, and only in the debug build.
 
 ## Documentation
 

@@ -117,3 +117,11 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
   request-thread vrijlaat.
 - **Wat gebeurt er bij `POST /cars` zonder token?** Ktor antwoordt 401 voordat de route wordt
   uitgevoerd.
+
+## Fase 4: de Android-app (basis)
+
+- Nieuw: de map `android/`. Dat is een **eigen Gradle-project**; open die map los in Android Studio.
+- De server is in deze fase niet veranderd.
+- Starten: zie de README. Op de emulator vraagt de debugversie één keer toegang tot het lokale
+  netwerk; zonder die toestemming kan de app de server op je computer niet bereiken.
+

@@ -47,5 +47,4 @@ Listed with their reasons in [decisions.md](decisions.md) and, where they differ
 | Requests | `requests.http` run against a running server |
 | Restart | A reservation made, the server process stopped and started, the reservation read again |
 | Secrets | gitleaks over the commits of phase 1 and 2; no leaks found |
-
-Checks of the app are added to this table as the app is built.
+| App (phase 4) | 20 unit tests and 7 screen tests; the screen tests run on the emulator. Claude also drove the app on the emulator against a real server: register, log in, create, edit, a 409 after a change elsewhere, delete, rotate, server off, a refused token, Dutch. A person has not tried the app yet |
