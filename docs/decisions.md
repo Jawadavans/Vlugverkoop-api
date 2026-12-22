@@ -34,3 +34,12 @@ Choices made while building, with the reason. Choices that differ from the team'
 | Room 2.8.5 (when the cache comes, phase 6) | Well documented and what the course material uses | Room 3 |
 | Coil comes in phase 6 | There are no pictures before that | Adding it unused |
 
+## Phase 5: reservations in the app
+
+| Choice | Why | Rejected |
+|---|---|---|
+| Buttons only for the server's `actions` | The rules stay in one place | Repeating the state rules in the app |
+| Every action asks "are you sure?" | Nothing can be undone | Confirming only cancel |
+| A screen reloads each time it becomes active, the list also has a refresh button | Simple and enough | Polling or push messages |
+| Time left counts down from `secondsLeft` | The phone's clock may be wrong | Comparing `expiresAt` with the phone's clock |
+

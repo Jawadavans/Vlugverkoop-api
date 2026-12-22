@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -42,11 +44,16 @@ import nl.vlugverkoop.app.ui.listings.MyListingsScreen
 import nl.vlugverkoop.app.ui.listings.MyListingsViewModel
 import nl.vlugverkoop.app.ui.profile.ProfileScreen
 import nl.vlugverkoop.app.ui.profile.ProfileViewModel
+import nl.vlugverkoop.app.ui.reservations.ReservationDetailScreen
+import nl.vlugverkoop.app.ui.reservations.ReservationDetailViewModel
+import nl.vlugverkoop.app.ui.reservations.ReservationsScreen
+import nl.vlugverkoop.app.ui.reservations.ReservationsViewModel
 
 /** The tabs at the bottom. */
 private enum class Tab(val key: NavKey, @param:StringRes val label: Int, val icon: ImageVector) {
     BROWSE(BrowseKey, R.string.tab_browse, Icons.Filled.Search),
     MINE(MyListingsKey, R.string.tab_my_listings, Icons.AutoMirrored.Filled.List),
+    RESERVATIONS(ReservationsKey, R.string.tab_reservations, Icons.Filled.DateRange),
     PROFILE(ProfileKey, R.string.tab_profile, Icons.Filled.Person)
 }
 
@@ -137,12 +144,17 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
         }
         entry<DetailKey> { key ->
             val viewModel = viewModel {
-                ListingDetailViewModel(container.listings, key.listingId, session.userId)
+                ListingDetailViewModel(container.listings, container.reservations, key.listingId, session.userId)
             }
             val state by viewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { viewModel.refresh() }
             LaunchedEffect(state.deleted) {
                 if (state.deleted) backStack.back()
+            }
+            LaunchedEffect(state.reservationId) {
+                val id = state.reservationId ?: return@LaunchedEffect
+                viewModel.reservationOpened()
+                backStack.open(ReservationKey(id))
             }
             ListingDetailScreen(
                 state = state,
@@ -150,6 +162,38 @@ private fun entries(container: AppContainer, session: Session, backStack: NavBac
                 onRetry = viewModel::refresh,
                 onEdit = { backStack.open(FormKey(key.listingId)) },
                 onDelete = viewModel::delete,
+                onReserve = viewModel::reserve,
+                onMessageShown = viewModel::messageShown
+            )
+        }
+        entry<ReservationsKey> {
+            val viewModel = viewModel { ReservationsViewModel(container.reservations) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            // Also when the app comes back from the background: the other side may have answered
+            LifecycleResumeEffect(Unit) {
+                viewModel.refresh()
+                onPauseOrDispose {}
+            }
+            ReservationsScreen(
+                state = state,
+                onRole = viewModel::onRole,
+                onRefresh = viewModel::refresh,
+                onOpen = { backStack.open(ReservationKey(it)) }
+            )
+        }
+        entry<ReservationKey> { key ->
+            val viewModel = viewModel { ReservationDetailViewModel(container.reservations, key.reservationId) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                viewModel.refresh()
+                onPauseOrDispose {}
+            }
+            ReservationDetailScreen(
+                state = state,
+                onBack = { backStack.back() },
+                onRetry = viewModel::refresh,
+                onAction = viewModel::perform,
+                onOpenListing = { backStack.open(DetailKey(it)) },
                 onMessageShown = viewModel::messageShown
             )
         }

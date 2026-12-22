@@ -48,3 +48,4 @@ Listed with their reasons in [decisions.md](decisions.md) and, where they differ
 | Restart | A reservation made, the server process stopped and started, the reservation read again |
 | Secrets | gitleaks over the commits of phase 1 and 2; no leaks found |
 | App (phase 4) | 20 unit tests and 7 screen tests; the screen tests run on the emulator. Claude also drove the app on the emulator against a real server: register, log in, create, edit, a 409 after a change elsewhere, delete, rotate, server off, a refused token, Dutch. A person has not tried the app yet |
+| App (phase 5) | Unit and screen tests for reservations. Claude drove the flow on the emulator: ask to reserve, the seller accepting elsewhere while the buyer pressed cancel (409), then completing the sale as the seller. The seller's "accept" and "reject" buttons were only tried in the screen test |

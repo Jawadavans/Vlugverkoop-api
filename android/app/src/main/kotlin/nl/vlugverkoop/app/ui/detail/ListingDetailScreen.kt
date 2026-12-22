@@ -33,6 +33,7 @@ import nl.vlugverkoop.app.data.model.ListingStatus
 import nl.vlugverkoop.app.data.model.Motorcycle
 import nl.vlugverkoop.app.data.model.Scooter
 import nl.vlugverkoop.app.data.model.type
+import nl.vlugverkoop.app.ui.common.BusyButton
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.LoadableContent
 import nl.vlugverkoop.app.ui.common.ScreenScaffold
@@ -48,6 +49,7 @@ fun ListingDetailScreen(
     onRetry: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onReserve: () -> Unit,
     onMessageShown: () -> Unit
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -70,7 +72,9 @@ fun ListingDetailScreen(
             }
         }
     ) { modifier ->
-        LoadableContent(state.listing, onRetry, modifier) { Details(it, state.isOwn) }
+        LoadableContent(state.listing, onRetry, modifier) {
+            Details(it, state.isOwn, state.busy, onReserve)
+        }
     }
 
     if (confirmDelete) {
@@ -92,7 +96,7 @@ fun ListingDetailScreen(
 }
 
 @Composable
-private fun Details(listing: Listing, isOwn: Boolean) {
+private fun Details(listing: Listing, isOwn: Boolean, busy: Boolean, onReserve: () -> Unit) {
     val locale = currentLocale()
     val vehicle = listing.vehicle
     Column(
@@ -138,6 +142,11 @@ private fun Details(listing: Listing, isOwn: Boolean) {
             R.string.detail_location,
             stringResource(R.string.listing_district, listing.district.name, listing.district.city)
         )
+
+        if (!isOwn && listing.status == ListingStatus.AVAILABLE) {
+            BusyButton(stringResource(R.string.action_reserve), busy, onReserve)
+            Text(stringResource(R.string.reserve_hint), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

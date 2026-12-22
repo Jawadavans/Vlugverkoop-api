@@ -22,6 +22,12 @@ data object MyListingsKey : NavKey
 data object ProfileKey : NavKey
 
 @Serializable
+data object ReservationsKey : NavKey
+
+@Serializable
+data class ReservationKey(val reservationId: Int) : NavKey
+
+@Serializable
 data class DetailKey(val listingId: Int) : NavKey
 
 /** @property listingId null to place a new listing. */

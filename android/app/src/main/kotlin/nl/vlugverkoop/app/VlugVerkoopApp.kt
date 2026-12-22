@@ -7,7 +7,9 @@ import io.ktor.client.engine.okhttp.OkHttp
 import nl.vlugverkoop.app.data.AccountRepository
 import nl.vlugverkoop.app.data.ApiAccountRepository
 import nl.vlugverkoop.app.data.ApiListingRepository
+import nl.vlugverkoop.app.data.ApiReservationRepository
 import nl.vlugverkoop.app.data.ListingRepository
+import nl.vlugverkoop.app.data.ReservationRepository
 import nl.vlugverkoop.app.data.api.ApiClient
 import nl.vlugverkoop.app.data.session.EncryptedSessionStore
 import nl.vlugverkoop.app.data.session.TokenCipher
@@ -24,6 +26,7 @@ class AppContainer(context: Context) {
 
     val accounts: AccountRepository = ApiAccountRepository(api, sessionStore)
     val listings: ListingRepository = ApiListingRepository(api)
+    val reservations: ReservationRepository = ApiReservationRepository(api)
 }
 
 class VlugVerkoopApp : Application() {

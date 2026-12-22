@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.vlugverkoop.app.data.ListingRepository
+import nl.vlugverkoop.app.data.ReservationRepository
 import nl.vlugverkoop.app.data.api.ApiException
 import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.ui.common.Loadable
@@ -15,17 +16,20 @@ import nl.vlugverkoop.app.ui.common.messageRes
 /**
  * @property isOwn whether this is your own listing; then you can change and delete it.
  * @property deleted true once the listing is gone, so the screen can close.
+ * @property reservationId set after asking to reserve, so the screen can show the request.
  */
 data class ListingDetailUiState(
     val listing: Loadable<Listing> = Loadable.Loading,
     val isOwn: Boolean = false,
     val busy: Boolean = false,
     val message: Int? = null,
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    val reservationId: Int? = null
 )
 
 class ListingDetailViewModel(
     private val listings: ListingRepository,
+    private val reservations: ReservationRepository,
     private val listingId: Int,
     private val userId: Int
 ) : ViewModel() {
@@ -54,6 +58,24 @@ class ListingDetailViewModel(
             }
         }
     }
+
+    /** Asks the seller to reserve this vehicle for you. */
+    fun reserve() {
+        if (state.value.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val reservation = reservations.request(listingId)
+                _state.update { it.copy(busy = false, reservationId = reservation.id) }
+            } catch (e: ApiException) {
+                // For example: you already asked, or someone else was accepted first
+                _state.update { it.copy(busy = false, message = e.messageRes()) }
+                load()
+            }
+        }
+    }
+
+    fun reservationOpened() = _state.update { it.copy(reservationId = null) }
 
     fun messageShown() = _state.update { it.copy(message = null) }
 

@@ -10,8 +10,8 @@ Read this first when you pick up the work. Updated with every finished step.
 | 3A | Reservation states (State pattern) and cancelling | done |
 | 3B | Reservations: database, routes, conflicts (122 backend tests) | done |
 | 4 | Android app: login, register, list, detail, create, edit, delete (20 unit + 7 UI tests) | done |
-| 5 | Reservations and history in the app | **next** |
-| 6 | Photos, map, distance filter, favourites, saved searches | to do |
+| 5 | Reservations and history in the app (22 unit + 9 UI tests in total) | done |
+| 6 | Photos, map, distance filter, favourites, saved searches | **next** |
 | 7 | Reviews and reporting | to do |
 | 8 | Chat, then live location | to do |
 | 9 | Translations, tests, diagrams, README, demo script, final report | to do |
@@ -32,7 +32,8 @@ An app with targetSdk 37 needs `ACCESS_LOCAL_NETWORK` to reach `10.0.2.2` (witho
 `android/local.properties` (not in git) must hold `sdk.dir=...`.
 Trap: inside `http.request { }` a parameter named `build` is shadowed by `HttpRequestBuilder.build()`.
 ExtendedFloatingActionButton text is not in the semantics tree: put the description on the icon.
-Learning documents: `RESERVEREN-LEREN.md` (3), `APP-LEREN.md` (4).
+Learning documents: `RESERVEREN-LEREN.md` (3), `APP-LEREN.md` (4), `RESERVEREN-APP-LEREN.md` (5).
+The emulator gets slow after an hour or two (System UI stops responding): restart it.
 
 ## Rules (from the owner, 2026-12-22)
 
