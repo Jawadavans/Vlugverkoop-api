@@ -91,8 +91,8 @@ import nl.vlugverkoop.app.ui.reservations.ReservationsViewModel
 /** The tabs at the bottom. */
 private enum class Tab(val key: NavKey, @param:StringRes val label: Int, val icon: ImageVector) {
     BROWSE(BrowseKey, R.string.tab_browse, Icons.Filled.Search),
-    MINE(MyListingsKey, R.string.tab_my_listings, Icons.AutoMirrored.Filled.List),
-    RESERVATIONS(ReservationsKey, R.string.tab_reservations, Icons.Filled.DateRange),
+    MINE(MyListingsKey, R.string.nav_my_listings, Icons.AutoMirrored.Filled.List),
+    RESERVATIONS(ReservationsKey, R.string.nav_reservations, Icons.Filled.DateRange),
     CHATS(ChatListKey, R.string.tab_chats, Icons.Filled.Email),
     PROFILE(ProfileKey, R.string.tab_profile, Icons.Filled.Person)
 }

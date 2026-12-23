@@ -14,6 +14,9 @@
     <string name="local_network_needed">De testserver draait op je eigen computer. Geef toegang tot het lokale netwerk om hem te bereiken.</string>
     <string name="tab_browse">Zoeken</string>
     <string name="tab_my_listings">Mijn advertenties</string>
+    <!-- Korte namen voor de balk onderaan: daar is weinig ruimte -->
+    <string name="nav_my_listings">Verkopen</string>
+    <string name="nav_reservations">Reserveren</string>
     <string name="tab_profile">Profiel</string>
     <string name="login_title">Inloggen</string>
     <string name="login_intro">Koop en verkoop auto\'s, motoren en scooters.</string>

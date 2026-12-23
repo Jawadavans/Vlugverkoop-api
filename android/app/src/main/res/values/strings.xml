@@ -15,6 +15,9 @@
     <string name="local_network_needed">The test server runs on your own computer. Allow access to the local network to reach it.</string>
     <string name="tab_browse">Search</string>
     <string name="tab_my_listings">My listings</string>
+    <!-- Short names for the tab bar: there is little room for each -->
+    <string name="nav_my_listings">My listings</string>
+    <string name="nav_reservations">Reservations</string>
     <string name="tab_profile">Profile</string>
     <string name="login_title">Log in</string>
     <string name="login_intro">Buy and sell cars, motorcycles and scooters.</string>
