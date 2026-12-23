@@ -143,26 +143,39 @@ Three layers, each for its own case.
 
 ```mermaid
 sequenceDiagram
-    participant A as Accept A
+    participant P1 as App of the seller, phone 1
+    participant A as Server: accept 1
     participant DB as H2
-    participant B as Accept B
-    Note over A,B: the seller accepts two different requests for one listing
+    participant B as Server: accept 2
+    participant P2 as App of the seller, phone 2
+    Note over P1,P2: two different requests for one listing are accepted at the same moment
+    P1->>A: POST /reservations/1/accept {"version": 0}
+    P2->>B: POST /reservations/2/accept {"version": 0}
     A->>DB: read reservation 1 (which listing?)
     B->>DB: read reservation 2 (which listing?)
     A->>DB: SELECT listing FOR UPDATE
     DB-->>A: locked, AVAILABLE
     B->>DB: SELECT listing FOR UPDATE
-    Note over B,DB: B waits for the lock
+    Note over DB,B: accept 2 waits for the lock
     A->>DB: listing = RESERVED (WHERE status and version still match)
     A->>DB: reservation 1 = ACCEPTED (WHERE version = 0)
     A->>DB: reservation 2 = REJECTED
     A->>DB: COMMIT
+    A-->>P1: 200, ACCEPTED
     DB-->>B: locked, RESERVED
     B->>DB: read reservation 2 again
     DB-->>B: REJECTED
-    B-->>B: REJECTED cannot be accepted, 409
+    B->>B: REJECTED cannot be accepted
     B->>DB: ROLLBACK
+    B-->>P2: 409, code INVALID_STATE
+    Note over P2: shows "That is no longer possible for this reservation."
+    P2->>B: GET /reservations/2
+    B-->>P2: REJECTED, no actions
 ```
+
+The loser gets `INVALID_STATE`, not `CHANGED`: the winner already rejected the other request, so the state
+refuses before the version is looked at. The app shows the message and loads the reservation again
+(`ReservationDetailViewModel.perform`).
 
 The transactions use isolation level READ COMMITTED (set in `connectDatabase`), so after waiting for the
 lock, `B` reads what `A` committed.

@@ -40,7 +40,7 @@ erDiagram
     listings { int id PK  int seller_id FK  int vehicle_id FK  string district_code FK  double latitude  double longitude  string status  int version }
 ```
 
-The other tables are described with their feature: [reservations](reservations.md).
+All tables together are in the [ERD](diagrams.md#erd). Reservations are explained in [reservations](reservations.md).
 
 ## From inheritance to tables
 

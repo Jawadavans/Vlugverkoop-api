@@ -1,0 +1,62 @@
+### The second person in the demo: Sanne, the seller. The app is Daan, the buyer.
+### Run these one by one from IntelliJ, when docs/demo-script.md says so.
+### The server must run with fresh demo data, and Daan must first have done the step in the app.
+
+### 1. Sanne logs in (200)
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("sanneToken", response.body.token); %}
+
+### 2. After Daan asked to reserve: Sanne sees the request (200)
+GET http://127.0.0.1:8080/me/reservations?role=seller
+Authorization: Bearer {{sanneToken}}
+
+> {% client.global.set("demoReservationId", response.body[0].id); %}
+
+### 3. Sanne accepts it (200)
+POST http://127.0.0.1:8080/reservations/{{demoReservationId}}/accept
+Authorization: Bearer {{sanneToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### 4. The same accept again, as from an old screen (409 INVALID_STATE)
+POST http://127.0.0.1:8080/reservations/{{demoReservationId}}/accept
+Authorization: Bearer {{sanneToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### 5. After Daan sent a message: Sanne sees the chat (200)
+GET http://127.0.0.1:8080/me/conversations
+Authorization: Bearer {{sanneToken}}
+
+> {% client.global.set("demoChatId", response.body[0].id); %}
+
+### 6. Sanne answers; it appears in the app within a few seconds (201)
+POST http://127.0.0.1:8080/conversations/{{demoChatId}}/messages
+Authorization: Bearer {{sanneToken}}
+Content-Type: application/json
+
+{ "text": "Ja, hij staat klaar. Zullen we bij de Grote Markt afspreken?" }
+
+### 7. While Daan shares a location: Sanne sees it (200)
+GET http://127.0.0.1:8080/conversations/{{demoChatId}}/location
+Authorization: Bearer {{sanneToken}}
+
+### 8. Sanne shares a location too; the app shows it for one minute (204)
+POST http://127.0.0.1:8080/conversations/{{demoChatId}}/location
+Authorization: Bearer {{sanneToken}}
+Content-Type: application/json
+
+{ "latitude": 51.5886, "longitude": 4.7758 }
+
+### 9. Sanne stops sharing (204)
+DELETE http://127.0.0.1:8080/conversations/{{demoChatId}}/location
+Authorization: Bearer {{sanneToken}}
