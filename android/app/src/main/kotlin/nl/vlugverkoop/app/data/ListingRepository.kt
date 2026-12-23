@@ -15,6 +15,7 @@ import nl.vlugverkoop.app.data.model.ListingChange
 import nl.vlugverkoop.app.data.model.ListingFilter
 import nl.vlugverkoop.app.data.model.Motorcycle
 import nl.vlugverkoop.app.data.model.NewListing
+import nl.vlugverkoop.app.data.model.PlateCheck
 import nl.vlugverkoop.app.data.model.PriceIndication
 import nl.vlugverkoop.app.data.model.Scooter
 import nl.vlugverkoop.app.data.model.Vehicle
@@ -35,6 +36,9 @@ interface ListingRepository {
 
     /** What the server thinks of the asking price of a stored vehicle. */
     suspend fun priceIndication(vehicle: Vehicle): PriceIndication
+
+    /** What RDW knows about this plate. */
+    suspend fun checkPlate(plate: String): PlateCheck
 
     /** The public list as last seen, for when there is no connection. */
     suspend fun cached(): List<Listing> = emptyList()
@@ -100,4 +104,7 @@ class ApiListingRepository(private val api: ApiClient, private val cache: Listin
         }
         return api.call(HttpMethod.Get, "$kind/${vehicle.id}/price-indication")
     }
+
+    // The caller sends letters and digits only, so the plate is safe inside the address
+    override suspend fun checkPlate(plate: String): PlateCheck = api.call(HttpMethod.Get, "plates/$plate")
 }

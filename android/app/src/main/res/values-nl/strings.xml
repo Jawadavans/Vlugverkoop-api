@@ -247,6 +247,18 @@
     <!-- Price indication -->
     <string name="form_placed">Je advertentie staat online.</string>
     <string name="action_change_price">Prijs aanpassen</string>
+    <!-- Kentekencheck -->
+    <string name="field_plate">Kenteken (niet verplicht)</string>
+    <string name="action_look_up_plate">Opzoeken</string>
+    <string name="plate_checking">Opzoeken…</string>
+    <string name="plate_hint">Zoek je kenteken op om het formulier te vullen, of vul het zelf in.</string>
+    <string name="plate_filled">Ingevuld met gegevens van de RDW. Controleer ze en vul prijs en kilometerstand in.</string>
+    <string name="plate_filled_no_speed">Ingevuld met gegevens van de RDW. Kies zelf de topsnelheid: die kent de RDW niet.</string>
+    <string name="error_plate_invalid">Dit is geen Nederlands kenteken. Je kunt het formulier ook zelf invullen.</string>
+    <string name="error_plate_not_found">De RDW kent dit kenteken niet. Vul het formulier zelf in.</string>
+    <string name="error_plate_unsupported">Volgens de RDW is dit geen auto, motor of scooter.</string>
+    <string name="error_rdw_unavailable">De RDW is nu niet bereikbaar. Vul het formulier zelf in.</string>
+
     <string name="price_title">Prijsindicatie</string>
     <string name="price_loading">Prijsindicatie ophalen…</string>
     <string name="price_failed">De prijsindicatie kon niet worden opgehaald.</string>

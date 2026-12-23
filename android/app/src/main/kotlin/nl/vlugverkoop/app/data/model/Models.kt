@@ -142,3 +142,30 @@ data class PriceIndication(
     val differencePercent: Double? = null,
     val comparedWithIds: List<Int> = emptyList()
 )
+
+/**
+ * What RDW knows about a licence plate. Exactly one of the three forms is filled,
+ * the one that matches [vehicleType]. Fields RDW does not know are null or empty.
+ */
+@Serializable
+data class PlateCheck(
+    val vehicleType: VehicleType,
+    val carForm: CarDetails? = null,
+    val motorcycleForm: MotorcycleDetails? = null,
+    val scooterForm: ScooterDetails? = null
+)
+
+@Serializable
+data class CarDetails(val brand: String, val model: String, val year: Int? = null, val doors: Int? = null)
+
+@Serializable
+data class MotorcycleDetails(
+    val brand: String,
+    val model: String,
+    val year: Int? = null,
+    val engineCc: Int? = null,
+    val powerKw: Int? = null
+)
+
+@Serializable
+data class ScooterDetails(val brand: String, val model: String, val year: Int? = null, val maxSpeedKmh: Int? = null)

@@ -31,6 +31,11 @@ data class ListingFormUiState(
     val form: ListingForm = ListingForm(),
     val errors: Map<Field, Int> = emptyMap(),
     val busy: Boolean = false,
+    /** The licence plate typed to fill in the form; optional, and not stored with the listing. */
+    val plate: String = "",
+    val checkingPlate: Boolean = false,
+    /** What the last lookup of the plate came to. */
+    val plateMessage: Int? = null,
     val locating: Boolean = false,
     val message: Int? = null,
     /** A new listing that is online now: the form then shows its price indication. */
@@ -75,6 +80,36 @@ class ListingFormViewModel(
 
     /** Every field reports its change here. Errors disappear until the next time you save. */
     fun onChange(form: ListingForm) = _state.update { it.copy(form = form, errors = emptyMap()) }
+
+    fun onPlate(plate: String) = _state.update { it.copy(plate = plate, plateMessage = null) }
+
+    /** Fills in the form with what RDW knows. Filling it in by hand keeps working. */
+    fun lookUpPlate() {
+        if (state.value.checkingPlate) return
+        val plate = state.value.plate.filter { it.isLetterOrDigit() }
+        if (plate.isEmpty()) {
+            _state.update { it.copy(plateMessage = R.string.error_plate_invalid) }
+            return
+        }
+        _state.update { it.copy(checkingPlate = true, plateMessage = null) }
+        viewModelScope.launch {
+            try {
+                val found = listings.checkPlate(plate)
+                // RDW often lacks the top speed; without saying so, 25 km/h would look looked up
+                val speedUnknown = found.scooterForm != null && found.scooterForm.maxSpeedKmh == null
+                _state.update {
+                    it.copy(
+                        checkingPlate = false,
+                        form = it.form.filledWith(found),
+                        errors = emptyMap(),
+                        plateMessage = if (speedUnknown) R.string.plate_filled_no_speed else R.string.plate_filled
+                    )
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(checkingPlate = false, plateMessage = e.messageRes()) }
+            }
+        }
+    }
 
     /** @param find asks the phone where it is; gives null when that is not allowed or possible. */
     fun useLocation(find: suspend () -> GeoPoint?) {

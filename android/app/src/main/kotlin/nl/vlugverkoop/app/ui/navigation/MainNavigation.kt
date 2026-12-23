@@ -453,7 +453,9 @@ private fun entries(
                 onMessageShown = viewModel::messageShown,
                 onUseLocation = useLocation,
                 onDone = viewModel::done,
-                onRetryPrice = viewModel::loadPrice
+                onRetryPrice = viewModel::loadPrice,
+                onPlate = viewModel::onPlate,
+                onLookUpPlate = viewModel::lookUpPlate
             )
         }
     }

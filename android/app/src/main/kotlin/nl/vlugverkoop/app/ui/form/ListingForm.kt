@@ -9,6 +9,7 @@ import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.data.model.Motorcycle
 import nl.vlugverkoop.app.data.model.MotorcycleInput
 import nl.vlugverkoop.app.data.model.MotorcycleStyle
+import nl.vlugverkoop.app.data.model.PlateCheck
 import nl.vlugverkoop.app.data.model.Scooter
 import nl.vlugverkoop.app.data.model.ScooterInput
 import nl.vlugverkoop.app.data.model.VehicleInput
@@ -124,4 +125,27 @@ fun Listing.toForm(): ListingForm {
         )
         is Scooter -> base.copy(maxSpeedKmh = vehicle.maxSpeedKmh)
     }
+}
+
+/** The form with what RDW knows filled in. What RDW does not know stays as it was typed. */
+fun ListingForm.filledWith(found: PlateCheck): ListingForm {
+    fun ListingForm.shared(brand: String, model: String, year: Int?) = copy(
+        type = found.vehicleType,
+        brand = brand.ifBlank { this.brand },
+        model = model.ifBlank { this.model },
+        year = year?.toString() ?: this.year
+    )
+    found.carForm?.let {
+        return shared(it.brand, it.model, it.year).copy(doors = it.doors?.toString() ?: doors)
+    }
+    found.motorcycleForm?.let {
+        return shared(it.brand, it.model, it.year).copy(
+            engineCc = it.engineCc?.toString() ?: engineCc,
+            powerKw = it.powerKw?.toString() ?: powerKw
+        )
+    }
+    found.scooterForm?.let {
+        return shared(it.brand, it.model, it.year).copy(maxSpeedKmh = it.maxSpeedKmh ?: maxSpeedKmh)
+    }
+    return copy(type = found.vehicleType)
 }

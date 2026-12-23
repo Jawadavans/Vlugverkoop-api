@@ -248,6 +248,18 @@
     <!-- Price indication -->
     <string name="form_placed">Your listing is online.</string>
     <string name="action_change_price">Change the price</string>
+    <!-- Licence plate check -->
+    <string name="field_plate">Licence plate (optional)</string>
+    <string name="action_look_up_plate">Look up</string>
+    <string name="plate_checking">Looking up…</string>
+    <string name="plate_hint">Look up your plate to fill in the form, or fill it in yourself.</string>
+    <string name="plate_filled">Filled in from RDW. Check it, and add price and mileage.</string>
+    <string name="plate_filled_no_speed">Filled in from RDW. Choose the top speed yourself: RDW does not know it.</string>
+    <string name="error_plate_invalid">This is not a Dutch licence plate. You can also fill in the form yourself.</string>
+    <string name="error_plate_not_found">RDW does not know this plate. Fill in the form yourself.</string>
+    <string name="error_plate_unsupported">This is not a car, motorcycle or scooter according to RDW.</string>
+    <string name="error_rdw_unavailable">RDW cannot be reached right now. Fill in the form yourself.</string>
+
     <string name="price_title">Price indication</string>
     <string name="price_loading">Getting the price indication…</string>
     <string name="price_failed">The price indication could not be loaded.</string>

@@ -22,6 +22,10 @@ fun ApiException.messageRes(): Int = when (code) {
     "TOO_MANY_PHOTOS" -> R.string.error_too_many_photos
     "TOO_MANY_SEARCHES" -> R.string.error_too_many_searches
     "NOT_SHARING" -> R.string.location_ended
+    "PLATE_INVALID" -> R.string.error_plate_invalid
+    "PLATE_NOT_FOUND" -> R.string.error_plate_not_found
+    "UNSUPPORTED_VEHICLE" -> R.string.error_plate_unsupported
+    "RDW_UNAVAILABLE" -> R.string.error_rdw_unavailable
     else -> when (status) {
         null -> R.string.error_no_connection
         400 -> R.string.error_invalid
