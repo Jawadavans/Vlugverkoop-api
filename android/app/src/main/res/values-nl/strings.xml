@@ -216,4 +216,17 @@
     <string name="reason_fraud">Fraude of oplichting</string>
     <string name="reason_offensive">Beledigend</string>
     <string name="reason_other">Iets anders</string>
+
+    <!-- Chat -->
+    <string name="tab_chats">Berichten</string>
+    <string name="chats_title">Berichten</string>
+    <string name="chats_empty">Nog geen berichten. Open een advertentie en tik op \"Chat met verkoper\".</string>
+    <string name="chats_your_message">Jij: %1$s</string>
+    <string name="chat_title">Chat</string>
+    <string name="chat_about">Over: %1$s</string>
+    <string name="chat_empty">Nog geen berichten. Zeg hallo.</string>
+    <string name="chat_hint">Schrijf een bericht</string>
+    <string name="chat_offline">Geen verbinding. We proberen het opnieuw…</string>
+    <string name="action_send">Versturen</string>
+    <string name="action_chat">Chat met verkoper</string>
 </resources>

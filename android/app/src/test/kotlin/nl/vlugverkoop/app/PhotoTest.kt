@@ -61,7 +61,7 @@ class PhotoTest {
     }
 
     private fun detail(repository: FakeListingRepository) =
-        ListingDetailViewModel(repository, NoReservations, FakeFavorites(), listingId = 1, userId = 7)
+        ListingDetailViewModel(repository, NoReservations, FakeFavorites(), FakeChats(), listingId = 1, userId = 7)
 
     private fun ListingDetailViewModel.photos() = (state.value.listing as Loadable.Loaded).value.photos
 

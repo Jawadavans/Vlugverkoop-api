@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -25,8 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -46,6 +50,10 @@ import nl.vlugverkoop.app.ui.review.SellerScreen
 import nl.vlugverkoop.app.ui.review.SellerViewModel
 import nl.vlugverkoop.app.data.model.SavedSearch
 import nl.vlugverkoop.app.ui.account.FavoritesScreen
+import nl.vlugverkoop.app.ui.chat.ChatListScreen
+import nl.vlugverkoop.app.ui.chat.ChatListViewModel
+import nl.vlugverkoop.app.ui.chat.ChatScreen
+import nl.vlugverkoop.app.ui.chat.ChatViewModel
 import nl.vlugverkoop.app.ui.account.FavoritesViewModel
 import nl.vlugverkoop.app.ui.account.SearchesScreen
 import nl.vlugverkoop.app.ui.account.SearchesViewModel
@@ -76,6 +84,7 @@ private enum class Tab(val key: NavKey, @param:StringRes val label: Int, val ico
     BROWSE(BrowseKey, R.string.tab_browse, Icons.Filled.Search),
     MINE(MyListingsKey, R.string.tab_my_listings, Icons.AutoMirrored.Filled.List),
     RESERVATIONS(ReservationsKey, R.string.tab_reservations, Icons.Filled.DateRange),
+    CHATS(ChatListKey, R.string.tab_chats, Icons.Filled.Email),
     PROFILE(ProfileKey, R.string.tab_profile, Icons.Filled.Person)
 }
 
@@ -227,7 +236,7 @@ private fun entries(
         entry<DetailKey> { key ->
             val viewModel = viewModel {
                 ListingDetailViewModel(
-                    container.listings, container.reservations, container.favorites,
+                    container.listings, container.reservations, container.favorites, container.chats,
                     key.listingId, session.userId
                 )
             }
@@ -242,6 +251,11 @@ private fun entries(
                 viewModel.reservationOpened()
                 backStack.open(ReservationKey(id))
             }
+            LaunchedEffect(state.conversationId) {
+                val id = state.conversationId ?: return@LaunchedEffect
+                viewModel.chatOpened()
+                backStack.open(ChatKey(id))
+            }
             ListingDetailScreen(
                 state = state,
                 onBack = { backStack.back() },
@@ -255,7 +269,40 @@ private fun entries(
                 onDeletePhoto = viewModel::deletePhoto,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenSeller = { backStack.open(SellerKey(it)) },
-                onReport = { backStack.open(ReportKey(listingId = key.listingId)) }
+                onReport = { backStack.open(ReportKey(listingId = key.listingId)) },
+                onChat = viewModel::openChat
+            )
+        }
+        entry<ChatListKey> {
+            val viewModel = viewModel { ChatListViewModel(container.chats) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            // Also when the app comes back from the background: there may be new messages
+            LifecycleResumeEffect(Unit) {
+                viewModel.refresh()
+                onPauseOrDispose {}
+            }
+            ChatListScreen(
+                state = state,
+                onRetry = viewModel::refresh,
+                onOpen = { backStack.open(ChatKey(it)) }
+            )
+        }
+        entry<ChatKey> { key ->
+            val viewModel = viewModel { ChatViewModel(container.chats, key.conversationId) }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            // Only while this screen is visible: leaving it or the app stops the polling
+            val owner = LocalLifecycleOwner.current
+            LaunchedEffect(owner) {
+                owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.poll() }
+            }
+            ChatScreen(
+                state = state,
+                onBack = { backStack.back() },
+                onRetry = viewModel::retry,
+                onDraft = viewModel::onDraft,
+                onSend = viewModel::send,
+                onOpenListing = { backStack.open(DetailKey(it)) },
+                onMessageShown = viewModel::messageShown
             )
         }
         entry<CameraKey> { key ->

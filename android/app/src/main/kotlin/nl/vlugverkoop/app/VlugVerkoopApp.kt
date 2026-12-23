@@ -10,6 +10,8 @@ import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.ktor.client.engine.okhttp.OkHttp
 import nl.vlugverkoop.app.data.AccountRepository
+import nl.vlugverkoop.app.data.ApiChatRepository
+import nl.vlugverkoop.app.data.ChatRepository
 import nl.vlugverkoop.app.data.ApiAccountRepository
 import nl.vlugverkoop.app.data.ApiFavoriteRepository
 import nl.vlugverkoop.app.data.ApiReviewRepository
@@ -49,6 +51,7 @@ class AppContainer(context: Context) {
     val reviews: ReviewRepository = ApiReviewRepository(api)
     val settings: SettingsStore = DataStoreSettings(context.settingsDataStore)
     val reservations: ReservationRepository = ApiReservationRepository(api)
+    val chats: ChatRepository = ApiChatRepository(api)
 }
 
 class VlugVerkoopApp : Application(), SingletonImageLoader.Factory {

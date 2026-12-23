@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.vlugverkoop.app.data.ChatRepository
 import nl.vlugverkoop.app.data.FavoriteRepository
 import nl.vlugverkoop.app.data.ListingRepository
 import nl.vlugverkoop.app.data.ReservationRepository
@@ -19,6 +20,7 @@ import nl.vlugverkoop.app.ui.photo.uploadPhoto
  * @property isOwn whether this is your own listing; then you can change and delete it.
  * @property deleted true once the listing is gone, so the screen can close.
  * @property reservationId set after asking to reserve, so the screen can show the request.
+ * @property conversationId set after "chat with seller", so the screen can show the chat.
  */
 data class ListingDetailUiState(
     val listing: Loadable<Listing> = Loadable.Loading,
@@ -27,6 +29,7 @@ data class ListingDetailUiState(
     val message: Int? = null,
     val deleted: Boolean = false,
     val reservationId: Int? = null,
+    val conversationId: Int? = null,
     /** Whether it is one of your favourites; null while that is not known. */
     val favorite: Boolean? = null
 )
@@ -35,6 +38,7 @@ class ListingDetailViewModel(
     private val listings: ListingRepository,
     private val reservations: ReservationRepository,
     private val favorites: FavoriteRepository,
+    private val chats: ChatRepository,
     private val listingId: Int,
     private val userId: Int
 ) : ViewModel() {
@@ -79,6 +83,23 @@ class ListingDetailViewModel(
             }
         }
     }
+
+    /** Opens your chat with the seller, starting one when there is none. */
+    fun openChat() {
+        if (state.value.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val conversation = chats.open(listingId)
+                _state.update { it.copy(busy = false, conversationId = conversation.id) }
+            } catch (e: ApiException) {
+                _state.update { it.copy(busy = false, message = e.messageRes()) }
+                load()
+            }
+        }
+    }
+
+    fun chatOpened() = _state.update { it.copy(conversationId = null) }
 
     /** @param read reads the chosen picture; done here, so it survives a rotation. */
     fun addPhoto(read: suspend () -> ByteArray?) {

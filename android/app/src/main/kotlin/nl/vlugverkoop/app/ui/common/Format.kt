@@ -5,6 +5,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
 
@@ -16,6 +20,13 @@ fun formatNumber(number: Int, locale: Locale): String = NumberFormat.getIntegerI
 /** The language and region of the phone, so prices look as the user expects. */
 @Composable
 fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** A moment from the server, such as "2027-01-04T12:00:00Z", as date and time on this phone. */
+fun formatDateTime(moment: String, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .withZone(ZoneId.systemDefault())
+        .format(Instant.parse(moment))
 
 /** A price back into a text field: at most two decimals and no ".0". */
 fun Double.asInput(): String =

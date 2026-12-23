@@ -51,7 +51,7 @@ class FavoriteAndSearchTest {
             // The seller of this listing has id 7
             override suspend fun get(id: Int) = listing()
         }
-        return ListingDetailViewModel(repository, OnlyListings, favorites, listingId = 1, userId = userId)
+        return ListingDetailViewModel(repository, OnlyListings, favorites, FakeChats(), listingId = 1, userId = userId)
             .apply { refresh() }
     }
 

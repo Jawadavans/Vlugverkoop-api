@@ -217,4 +217,17 @@
     <string name="reason_fraud">Fraud or scam</string>
     <string name="reason_offensive">Offensive</string>
     <string name="reason_other">Something else</string>
+
+    <!-- Chat -->
+    <string name="tab_chats">Messages</string>
+    <string name="chats_title">Messages</string>
+    <string name="chats_empty">No messages yet. Open a listing and tap \"Chat with seller\".</string>
+    <string name="chats_your_message">You: %1$s</string>
+    <string name="chat_title">Chat</string>
+    <string name="chat_about">About: %1$s</string>
+    <string name="chat_empty">No messages yet. Say hello.</string>
+    <string name="chat_hint">Write a message</string>
+    <string name="chat_offline">No connection. Trying again…</string>
+    <string name="action_send">Send</string>
+    <string name="action_chat">Chat with seller</string>
 </resources>

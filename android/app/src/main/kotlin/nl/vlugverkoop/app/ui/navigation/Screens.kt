@@ -25,6 +25,12 @@ data object ProfileKey : NavKey
 data object ReservationsKey : NavKey
 
 @Serializable
+data object ChatListKey : NavKey
+
+@Serializable
+data class ChatKey(val conversationId: Int) : NavKey
+
+@Serializable
 data object FavoritesKey : NavKey
 
 @Serializable

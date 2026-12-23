@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,7 +65,8 @@ fun ListingDetailScreen(
     onDeletePhoto: (Int) -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onOpenSeller: (Int) -> Unit = {},
-    onReport: () -> Unit = {}
+    onReport: () -> Unit = {},
+    onChat: () -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
@@ -101,7 +103,7 @@ fun ListingDetailScreen(
         }
     ) { modifier ->
         LoadableContent(state.listing, onRetry, modifier) {
-            Details(it, state.isOwn, state.busy, onReserve, onOpenSeller, onReport) {
+            Details(it, state.isOwn, state.busy, onReserve, onChat, onOpenSeller, onReport) {
                 Photos(it.photos, canChange, state.busy, onDelete = { id -> photoToDelete = id })
                 if (canChange) {
                     PhotoButtons(
@@ -156,6 +158,7 @@ private fun Details(
     isOwn: Boolean,
     busy: Boolean,
     onReserve: () -> Unit,
+    onChat: () -> Unit,
     onOpenSeller: (Int) -> Unit,
     onReport: () -> Unit,
     photos: @Composable () -> Unit
@@ -219,6 +222,9 @@ private fun Details(
             Text(stringResource(R.string.reserve_hint), style = MaterialTheme.typography.bodySmall)
         }
         if (!isOwn) {
+            OutlinedButton(onClick = onChat, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_chat))
+            }
             TextButton(onClick = onReport) { Text(stringResource(R.string.action_report_listing)) }
         }
     }
