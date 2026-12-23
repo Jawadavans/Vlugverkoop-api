@@ -60,6 +60,7 @@ Choices made while building, with the reason. Choices that differ from the team'
 | CameraX writes to one file in the cache | Simple, and nothing is added to the gallery | Keeping the picture in memory |
 | The system photo picker | Needs no permission, so it still works when the camera is refused | Reading the gallery with a permission |
 | Location with Android's `LocationManager`, asked once | No Google Play services needed | Fused Location Provider from Play services |
+| High accuracy when the precise permission is given | With the default ("balanced") Android leaves the GPS off; on the emulator no place was ever found | The default quality |
 | One circle per district on the map, with a count | All listings of a district have the same point | A marker per listing, which would overlap |
 | Map tiles from OpenFreeMap | Free and without a key; credits shown by MapLibre | Google Maps (needs a key and a payment account) |
 

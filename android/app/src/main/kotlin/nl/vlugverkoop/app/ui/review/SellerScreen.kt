@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.vlugverkoop.app.R
@@ -41,7 +42,7 @@ fun SellerScreen(
                     val average = seller.average
                     Text(
                         if (average == null) stringResource(R.string.seller_no_reviews)
-                        else stringResource(R.string.seller_average, average, seller.count),
+                        else pluralStringResource(R.plurals.seller_average, seller.count, average, seller.count),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }

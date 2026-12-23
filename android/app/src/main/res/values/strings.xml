@@ -201,7 +201,10 @@
     <string name="error_already_reviewed">You already reviewed this sale.</string>
     <string name="seller_title">Seller</string>
     <string name="seller_no_reviews">No reviews yet.</string>
-    <string name="seller_average">%1$.1f of 5 stars, %2$d reviews</string>
+    <plurals name="seller_average">
+        <item quantity="one">%1$.1f of 5 stars, %2$d review</item>
+        <item quantity="other">%1$.1f of 5 stars, %2$d reviews</item>
+    </plurals>
     <string name="action_seller_reviews">Reviews of %1$s</string>
     <string name="action_my_reviews">Reviews of you</string>
     <string name="action_report_listing">Report this listing</string>

@@ -200,7 +200,10 @@
     <string name="error_already_reviewed">Je hebt deze verkoop al beoordeeld.</string>
     <string name="seller_title">Verkoper</string>
     <string name="seller_no_reviews">Nog geen beoordelingen.</string>
-    <string name="seller_average">%1$.1f van 5 sterren, %2$d beoordelingen</string>
+    <plurals name="seller_average">
+        <item quantity="one">%1$.1f van 5 sterren, %2$d beoordeling</item>
+        <item quantity="other">%1$.1f van 5 sterren, %2$d beoordelingen</item>
+    </plurals>
     <string name="action_seller_reviews">Beoordelingen van %1$s</string>
     <string name="action_my_reviews">Beoordelingen over jou</string>
     <string name="action_report_listing">Advertentie melden</string>

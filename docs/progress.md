@@ -11,25 +11,21 @@ Read this first when you pick up the work. Updated with every finished step.
 | 3B | Reservations: database, routes, conflicts (122 backend tests) | done |
 | 4 | Android app: login, register, list, detail, create, edit, delete (20 unit + 7 UI tests) | done |
 | 5 | Reservations and history in the app (22 unit + 9 UI tests in total) | done |
-| 6 | Photos, map, distance filter, favourites, saved searches | code done (156 backend, 37 app unit tests, lint); **not yet run on the emulator**, see below |
-| 7 | Reviews and reporting | code done (164 backend, 43 app unit tests, lint); not yet run on the emulator |
+| 6 | Photos, map, distance filter, favourites, saved searches | done, checked on the emulator on 2026-12-23 |
+| 7 | Reviews and reporting | done (164 backend, 43 app unit, 12 screen tests), checked on the emulator |
 | 8 | Chat, then live location | to do |
 | 9 | Translations, tests, diagrams, README, demo script, final report | to do |
 
-## Not yet run on the emulator
+## Checked on the emulator (2026-12-23)
 
-Do these as soon as an emulator can run (on 2026-12-22 the Mac was swapping 25 of 26 GB):
+All 12 screen tests, and by hand everything of phases 6 and 7 and what was left of 4 and 5. Two things were found
+and fixed: "use my location" never found anything on the emulator (GPS stayed off), and "1 reviews".
 
-- `./gradlew connectedDebugAndroidTest` since the photo step (`PreparePhotoTest` has never run).
-- By hand: take and choose a photo, refuse the camera, delete a photo, photos in the list.
-- By hand: the map (tiles, circles, tapping one), refuse the location, distance from a district, place a listing with "use my location" (`adb emu geo fix <longitude> <latitude>`).
-- By hand: heart on a listing, save and run a search, delete a search, the list with the server off (from the cache).
-- From phases 4 and 5: a successful edit, accept and reject as seller, create a car and a scooter, save the profile name.
+To give the emulator a position, send it **while** the app is asking:
+`adb emu geo fix <longitude> <latitude>` a few times in a row. Test accounts and data live in a database outside
+the repository; a fresh one can be filled with `requests.http`.
 
-Stopped on 2026-12-22 around 21:00, at the owner's request. Next step: `connectedDebugAndroidTest`. The first
-try built fine but could not install the APK (Android had just booted and its package service was gone), so
-**no UI test ran**, although Gradle said BUILD SUCCESSFUL: check the number of tests. The second try was
-interrupted. After that: the checks by hand above, then phase 8.
+Next: phase 8.
 
 ## How to continue
 
