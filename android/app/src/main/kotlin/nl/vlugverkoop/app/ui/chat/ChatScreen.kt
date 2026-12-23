@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.model.ChatMessage
+import nl.vlugverkoop.app.data.model.Conversation
 import nl.vlugverkoop.app.ui.common.EmptyMessage
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.LoadableContent
@@ -41,13 +42,16 @@ fun ChatScreen(
     onDraft: (String) -> Unit,
     onSend: () -> Unit,
     onOpenListing: (Int) -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    locationMessage: Int? = null,
+    /** The live location part, above the messages. */
+    location: @Composable (Conversation) -> Unit = {}
 ) {
     val conversation = (state.conversation as? Loadable.Loaded)?.value
     ScreenScaffold(
         title = conversation?.otherName ?: stringResource(R.string.chat_title),
         onBack = onBack,
-        message = state.message,
+        message = state.message ?: locationMessage,
         onMessageShown = onMessageShown
     ) { modifier ->
         LoadableContent(state.conversation, onRetry, modifier) { loaded ->
@@ -62,6 +66,7 @@ fun ChatScreen(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
+                location(loaded)
                 Messages(state.messages, Modifier.weight(1f))
                 Composer(state.draft, state.sending, onDraft, onSend)
             }

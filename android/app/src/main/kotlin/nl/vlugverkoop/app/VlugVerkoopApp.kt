@@ -9,11 +9,16 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import nl.vlugverkoop.app.data.AccountRepository
 import nl.vlugverkoop.app.data.ApiChatRepository
 import nl.vlugverkoop.app.data.ChatRepository
 import nl.vlugverkoop.app.data.ApiAccountRepository
 import nl.vlugverkoop.app.data.ApiFavoriteRepository
+import nl.vlugverkoop.app.data.ApiLiveLocationRepository
+import nl.vlugverkoop.app.data.LiveLocationRepository
 import nl.vlugverkoop.app.data.ApiReviewRepository
 import nl.vlugverkoop.app.data.ApiSavedSearchRepository
 import nl.vlugverkoop.app.data.DataStoreSettings
@@ -52,6 +57,10 @@ class AppContainer(context: Context) {
     val settings: SettingsStore = DataStoreSettings(context.settingsDataStore)
     val reservations: ReservationRepository = ApiReservationRepository(api)
     val chats: ChatRepository = ApiChatRepository(api)
+    val liveLocations: LiveLocationRepository = ApiLiveLocationRepository(api)
+
+    /** For work that must finish when its screen is already closed, such as "stop sharing". */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 }
 
 class VlugVerkoopApp : Application(), SingletonImageLoader.Factory {

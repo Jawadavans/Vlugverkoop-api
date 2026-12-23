@@ -21,6 +21,7 @@ fun ApiException.messageRes(): Int = when (code) {
     "ALREADY_REVIEWED" -> R.string.error_already_reviewed
     "TOO_MANY_PHOTOS" -> R.string.error_too_many_photos
     "TOO_MANY_SEARCHES" -> R.string.error_too_many_searches
+    "NOT_SHARING" -> R.string.location_ended
     else -> when (status) {
         null -> R.string.error_no_connection
         400 -> R.string.error_invalid

@@ -73,3 +73,17 @@ Choices made while building, with the reason. Choices that differ from the team'
 | Reading a seller's reviews needs no account | A buyer looks before registering | Only logged in |
 | One report per person per listing or user; reporting again gives 204 | One account cannot fill the table | Unlimited reports |
 | A reported listing is withdrawn instead of deleted | Deleting would remove what was reported | Deleting it and the reports |
+
+## Phase 8: chat and live location
+
+| Choice | Why | Rejected |
+|---|---|---|
+| Polling every 3 seconds, only while the chat is visible | Ordinary requests, the same security and tests as the rest | WebSockets; push notifications |
+| One conversation per buyer and listing; the seller follows from the listing | Cannot disagree with the listing | A conversation between two users about anything |
+| Outsiders get 404 | They do not even learn that the conversation exists | 403 |
+| A listing with messages is withdrawn instead of deleted | The chat stays with the buyer | Deleting the chat with the listing |
+| Start (POST) and update (PUT) of a location are separate | A late update cannot switch sharing on again | One "upsert" |
+| A share always lasts 30 minutes, with a stop button | The maximum of the assignment; one choice less | Choosing a duration |
+| A share also ends after 60 seconds without a new position | A killed app cannot send "stop" | Trusting the app |
+| Leaving the chat or the app stops sharing; turning the phone does not | The stop button is only in the chat, so sharing is never invisible | Sharing while elsewhere in the app |
+| A live position is the only exact position another user ever gets | The user asks for it, sees that it is on, and can stop it | Showing only the district |

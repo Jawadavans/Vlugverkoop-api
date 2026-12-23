@@ -229,4 +229,16 @@
     <string name="chat_offline">Geen verbinding. We proberen het opnieuw…</string>
     <string name="action_send">Versturen</string>
     <string name="action_chat">Chat met verkoper</string>
+    <string name="action_share_location">Deel mijn live locatie</string>
+    <string name="share_title">Je live locatie delen?</string>
+    <string name="share_text">%1$s ziet precies waar je bent. Het stopt na 30 minuten, als je deze chat of de app verlaat, of als je op Stop tikt.</string>
+    <string name="action_share">Delen</string>
+    <string name="sharing_starting">Je locatie zoeken…</string>
+    <string name="sharing_now">Je deelt je locatie. Nog %1$d min.</string>
+    <string name="action_stop_sharing">Stop</string>
+    <string name="other_sharing">%1$s deelt een locatie, %2$d s geleden bijgewerkt.</string>
+    <string name="chat_show_map">Kaart tonen</string>
+    <string name="chat_hide_map">Kaart verbergen</string>
+    <string name="location_ended">Het delen van je locatie is gestopt.</string>
+    <string name="location_unavailable">Je locatie is niet beschikbaar.</string>
 </resources>

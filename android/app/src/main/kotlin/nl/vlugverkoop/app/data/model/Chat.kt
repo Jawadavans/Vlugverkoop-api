@@ -17,5 +17,23 @@ data class Conversation(
     val lastMessage: ChatMessage? = null
 )
 
+/**
+ * A running share of a live location.
+ *
+ * @property secondsAgo how old the position is, and [secondsLeft] how long the sharing still
+ *   runs, both as the server counts.
+ */
+@Serializable
+data class SharedLocation(
+    val mine: Boolean,
+    val latitude: Double,
+    val longitude: Double,
+    val secondsAgo: Long,
+    val secondsLeft: Long
+)
+
+@Serializable
+data class PositionRequest(val latitude: Double, val longitude: Double)
+
 @Serializable
 data class MessageRequest(val text: String)

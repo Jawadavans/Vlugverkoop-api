@@ -13,7 +13,7 @@ Read this first when you pick up the work. Updated with every finished step.
 | 5 | Reservations and history in the app (22 unit + 9 UI tests in total) | done |
 | 6 | Photos, map, distance filter, favourites, saved searches | done, checked on the emulator on 2026-12-23 |
 | 7 | Reviews and reporting | done (164 backend, 43 app unit, 12 screen tests), checked on the emulator |
-| 8 | Chat, then live location | to do |
+| 8 | Chat, then live location | done (181 backend, 55 app unit, 15 screen tests), checked on the emulator |
 | 9 | Translations, tests, diagrams, README, demo script, final report | to do |
 
 ## Checked on the emulator (2026-12-23)
@@ -25,7 +25,7 @@ To give the emulator a position, send it **while** the app is asking:
 `adb emu geo fix <longitude> <latitude>` a few times in a row. Test accounts and data live in a database outside
 the repository; a fresh one can be filled with `requests.http`.
 
-Next: phase 8.
+Phase 8 was checked the same way. Next: phase 9.
 
 ## How to continue
 
@@ -43,7 +43,8 @@ An app with targetSdk 37 needs `ACCESS_LOCAL_NETWORK` to reach `10.0.2.2` (witho
 `android/local.properties` (not in git) must hold `sdk.dir=...`.
 Trap: inside `http.request { }` a parameter named `build` is shadowed by `HttpRequestBuilder.build()`.
 ExtendedFloatingActionButton text is not in the semantics tree: put the description on the icon.
-Learning documents: `RESERVEREN-LEREN.md` (3), `APP-LEREN.md` (4), `RESERVEREN-APP-LEREN.md` (5), `FOTOS-KAART-LEREN.md` (6), `BEOORDELINGEN-LEREN.md` (7).
+Learning documents: `RESERVEREN-LEREN.md` (3), `APP-LEREN.md` (4), `RESERVEREN-APP-LEREN.md` (5), `FOTOS-KAART-LEREN.md` (6), `BEOORDELINGEN-LEREN.md` (7), `CHAT-LOCATIE-LEREN.md` (8).
+Commits before `3d12cca` do not contain the data layer of the app (`.gitignore` had `data/`).
 The emulator gets slow after an hour or two (System UI stops responding): restart it.
 
 ## Rules (from the owner, 2026-12-22)

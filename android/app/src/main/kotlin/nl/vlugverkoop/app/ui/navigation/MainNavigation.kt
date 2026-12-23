@@ -1,9 +1,12 @@
 package nl.vlugverkoop.app.ui.navigation
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
@@ -26,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -54,6 +59,10 @@ import nl.vlugverkoop.app.ui.chat.ChatListScreen
 import nl.vlugverkoop.app.ui.chat.ChatListViewModel
 import nl.vlugverkoop.app.ui.chat.ChatScreen
 import nl.vlugverkoop.app.ui.chat.ChatViewModel
+import nl.vlugverkoop.app.ui.chat.LiveLocationBar
+import nl.vlugverkoop.app.ui.chat.LiveLocationViewModel
+import nl.vlugverkoop.app.ui.map.LocationMap
+import kotlinx.coroutines.launch
 import nl.vlugverkoop.app.ui.account.FavoritesViewModel
 import nl.vlugverkoop.app.ui.account.SearchesScreen
 import nl.vlugverkoop.app.ui.account.SearchesViewModel
@@ -290,11 +299,28 @@ private fun entries(
         entry<ChatKey> { key ->
             val viewModel = viewModel { ChatViewModel(container.chats, key.conversationId) }
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val live = viewModel {
+                LiveLocationViewModel(container.liveLocations, key.conversationId, container.appScope)
+            }
+            val liveState by live.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current.applicationContext
             // Only while this screen is visible: leaving it or the app stops the polling
             val owner = LocalLifecycleOwner.current
             LaunchedEffect(owner) {
-                owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.poll() }
+                owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch { viewModel.poll() }
+                    launch { live.watch() }
+                    launch { live.sendPositions { currentLocation(context) } }
+                }
             }
+            // Leaving the chat or the app also stops sharing your location; turning the phone does not
+            val activity = LocalActivity.current
+            LifecycleStartEffect(live) {
+                onStopOrDispose {
+                    if (activity?.isChangingConfigurations != true) live.stop()
+                }
+            }
+            val share = askingForLocation { live.start { currentLocation(context) } }
             ChatScreen(
                 state = state,
                 onBack = { backStack.back() },
@@ -302,7 +328,22 @@ private fun entries(
                 onDraft = viewModel::onDraft,
                 onSend = viewModel::send,
                 onOpenListing = { backStack.open(DetailKey(it)) },
-                onMessageShown = viewModel::messageShown
+                onMessageShown = {
+                    viewModel.messageShown()
+                    live.messageShown()
+                },
+                locationMessage = liveState.message,
+                location = { conversation ->
+                    LiveLocationBar(
+                        state = liveState,
+                        otherName = conversation.otherName,
+                        onShare = share,
+                        onStop = live::stop,
+                        map = { latitude, longitude ->
+                            LocationMap(latitude, longitude, Modifier.fillMaxWidth().height(220.dp))
+                        }
+                    )
+                }
             )
         }
         entry<CameraKey> { key ->

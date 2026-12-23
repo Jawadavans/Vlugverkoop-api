@@ -148,3 +148,14 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
   `POST /listings/{id}/reports`, `POST /users/{id}/reports`.
 - Nieuwe tabellen `reviews` en `reports`. Meldingen worden alleen opgeslagen; er is geen beheerscherm.
 - Een gemelde advertentie wordt bij verwijderen alleen ingetrokken.
+
+## Fase 8 (server): chat en live locatie
+
+- Nieuw: `POST /listings/{id}/conversations`, `GET /me/conversations`, `GET /conversations/{id}`,
+  `GET`/`POST /conversations/{id}/messages`, `GET`/`POST`/`PUT`/`DELETE /conversations/{id}/location`.
+  Alleen de koper en de verkoper van een gesprek kunnen erbij.
+- Nieuwe tabellen `conversations`, `messages` en `live_locations`.
+- Een advertentie waarover berichten zijn geschreven wordt bij verwijderen alleen ingetrokken.
+- Belangrijk voor wie de app van GitHub haalt: in `.gitignore` stond `data/`, en daardoor ontbrak de
+  hele datalaag van de app in Git. Dat is hersteld met `/data/`. Commits van vóór die reparatie
+  bouwen de app niet.

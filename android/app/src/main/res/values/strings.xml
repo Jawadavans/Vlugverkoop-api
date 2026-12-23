@@ -230,4 +230,16 @@
     <string name="chat_offline">No connection. Trying again…</string>
     <string name="action_send">Send</string>
     <string name="action_chat">Chat with seller</string>
+    <string name="action_share_location">Share my live location</string>
+    <string name="share_title">Share your live location?</string>
+    <string name="share_text">%1$s sees exactly where you are. It stops after 30 minutes, when you leave this chat or the app, or when you tap Stop.</string>
+    <string name="action_share">Share</string>
+    <string name="sharing_starting">Looking for your location…</string>
+    <string name="sharing_now">You are sharing your location. %1$d min left.</string>
+    <string name="action_stop_sharing">Stop</string>
+    <string name="other_sharing">%1$s shares a location, updated %2$d s ago.</string>
+    <string name="chat_show_map">Show map</string>
+    <string name="chat_hide_map">Hide map</string>
+    <string name="location_ended">Sharing your location has stopped.</string>
+    <string name="location_unavailable">Your location is not available.</string>
 </resources>
