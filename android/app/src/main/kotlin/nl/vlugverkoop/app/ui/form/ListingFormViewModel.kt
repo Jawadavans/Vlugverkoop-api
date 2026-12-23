@@ -14,6 +14,7 @@ import nl.vlugverkoop.app.data.model.DistrictChoice
 import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.data.model.ListingChange
 import nl.vlugverkoop.app.data.model.NewListing
+import nl.vlugverkoop.app.data.model.PriceIndication
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.messageRes
 import java.time.Year
@@ -32,7 +33,12 @@ data class ListingFormUiState(
     val busy: Boolean = false,
     val locating: Boolean = false,
     val message: Int? = null,
-    /** The id of the saved listing, once saving worked. */
+    /** A new listing that is online now: the form then shows its price indication. */
+    val placed: Listing? = null,
+    val price: Loadable<PriceIndication> = Loadable.Loading,
+    /** The seller wants to change the price of what was just placed. */
+    val changePrice: Boolean = false,
+    /** The id of the saved listing, once the form is done. */
     val savedId: Int? = null
 )
 
@@ -92,10 +98,32 @@ class ListingFormViewModel(
 
     fun messageShown() = _state.update { it.copy(message = null) }
 
+    /**
+     * The price indication of what was just placed. The server can only give one for a stored
+     * vehicle. When this fails, the listing is placed all the same.
+     */
+    fun loadPrice() {
+        val placed = state.value.placed ?: return
+        _state.update { it.copy(price = Loadable.Loading) }
+        viewModelScope.launch {
+            val price = try {
+                Loadable.Loaded(listings.priceIndication(placed.vehicle))
+            } catch (e: ApiException) {
+                Loadable.Failed(e.messageRes())
+            }
+            _state.update { it.copy(price = price) }
+        }
+    }
+
+    /** Leaves the form after placing. */
+    fun done(changePrice: Boolean = false) =
+        _state.update { it.copy(savedId = it.placed?.id, changePrice = changePrice) }
+
     fun save() {
         val state = state.value
         val data = (state.data as? Loadable.Loaded)?.value ?: return
-        if (state.busy) return
+        // Placed already: saving again would place the vehicle twice
+        if (state.busy || state.placed != null) return
         val errors = state.form.errors(currentYear, locationRequired = data.current == null)
         if (errors.isNotEmpty()) {
             _state.update { it.copy(errors = errors) }
@@ -127,7 +155,12 @@ class ListingFormViewModel(
                         )
                     )
                 }
-                _state.update { it.copy(busy = false, savedId = saved.id) }
+                if (data.current == null) {
+                    _state.update { it.copy(busy = false, placed = saved) }
+                    loadPrice()
+                } else {
+                    _state.update { it.copy(busy = false, savedId = saved.id) }
+                }
             } catch (e: ApiException) {
                 _state.update { it.copy(busy = false, message = e.messageRes()) }
                 // Someone changed it in the meantime: show the new data before saving again.

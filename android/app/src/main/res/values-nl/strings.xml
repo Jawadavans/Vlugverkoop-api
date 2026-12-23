@@ -244,4 +244,23 @@
     <string name="chat_hide_map">Kaart verbergen</string>
     <string name="location_ended">Het delen van je locatie is gestopt.</string>
     <string name="location_unavailable">Je locatie is niet beschikbaar.</string>
+    <!-- Price indication -->
+    <string name="form_placed">Je advertentie staat online.</string>
+    <string name="action_change_price">Prijs aanpassen</string>
+    <string name="price_title">Prijsindicatie</string>
+    <string name="price_loading">Prijsindicatie ophalen…</string>
+    <string name="price_failed">De prijsindicatie kon niet worden opgehaald.</string>
+    <string name="price_good_deal">Goede deal</string>
+    <string name="price_fair">Eerlijke prijs</string>
+    <string name="price_too_expensive">Te duur</string>
+    <string name="price_not_enough_data">Te weinig gegevens</string>
+    <string name="price_not_enough_data_hint">Er zijn minder dan 2 vergelijkbare voertuigen, dus er is geen indicatie.</string>
+    <string name="price_around">Indicatieprijs: %1$s</string>
+    <string name="price_above">De vraagprijs ligt %1$.1f%% hoger.</string>
+    <string name="price_below">De vraagprijs ligt %1$.1f%% lager.</string>
+    <string name="price_equal">De vraagprijs is gelijk.</string>
+    <plurals name="price_compared">
+        <item quantity="one">Vergeleken met %1$d vergelijkbaar voertuig.</item>
+        <item quantity="other">Vergeleken met %1$d vergelijkbare voertuigen.</item>
+    </plurals>
 </resources>

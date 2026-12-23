@@ -8,11 +8,16 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import nl.vlugverkoop.app.data.api.ApiClient
 import nl.vlugverkoop.app.data.cache.ListingCache
+import nl.vlugverkoop.app.data.model.Car
 import nl.vlugverkoop.app.data.model.DistrictChoice
 import nl.vlugverkoop.app.data.model.Listing
 import nl.vlugverkoop.app.data.model.ListingChange
 import nl.vlugverkoop.app.data.model.ListingFilter
+import nl.vlugverkoop.app.data.model.Motorcycle
 import nl.vlugverkoop.app.data.model.NewListing
+import nl.vlugverkoop.app.data.model.PriceIndication
+import nl.vlugverkoop.app.data.model.Scooter
+import nl.vlugverkoop.app.data.model.Vehicle
 
 private const val UPLOAD_TIMEOUT_MILLIS = 60_000L
 
@@ -27,6 +32,9 @@ interface ListingRepository {
     suspend fun delete(id: Int)
     suspend fun addPhoto(id: Int, jpeg: ByteArray): Listing
     suspend fun deletePhoto(id: Int, photoId: Int)
+
+    /** What the server thinks of the asking price of a stored vehicle. */
+    suspend fun priceIndication(vehicle: Vehicle): PriceIndication
 
     /** The public list as last seen, for when there is no connection. */
     suspend fun cached(): List<Listing> = emptyList()
@@ -81,5 +89,15 @@ class ApiListingRepository(private val api: ApiClient, private val cache: Listin
 
     override suspend fun deletePhoto(id: Int, photoId: Int) {
         api.send(HttpMethod.Delete, "listings/$id/photos/$photoId")
+    }
+
+    // The server has one address per kind of vehicle, with the number of the vehicle
+    override suspend fun priceIndication(vehicle: Vehicle): PriceIndication {
+        val kind = when (vehicle) {
+            is Car -> "cars"
+            is Motorcycle -> "motorcycles"
+            is Scooter -> "scooters"
+        }
+        return api.call(HttpMethod.Get, "$kind/${vehicle.id}/price-indication")
     }
 }

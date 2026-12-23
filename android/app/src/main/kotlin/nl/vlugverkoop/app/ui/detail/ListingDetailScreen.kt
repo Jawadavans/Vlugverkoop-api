@@ -43,6 +43,7 @@ import nl.vlugverkoop.app.data.model.type
 import nl.vlugverkoop.app.ui.common.BusyButton
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.LoadableContent
+import nl.vlugverkoop.app.ui.common.PriceIndicationCard
 import nl.vlugverkoop.app.ui.common.ScreenScaffold
 import nl.vlugverkoop.app.ui.common.currentLocale
 import nl.vlugverkoop.app.ui.common.formatNumber
@@ -66,7 +67,8 @@ fun ListingDetailScreen(
     onToggleFavorite: () -> Unit = {},
     onOpenSeller: (Int) -> Unit = {},
     onReport: () -> Unit = {},
-    onChat: () -> Unit = {}
+    onChat: () -> Unit = {},
+    onRetryPrice: () -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
@@ -103,7 +105,8 @@ fun ListingDetailScreen(
         }
     ) { modifier ->
         LoadableContent(state.listing, onRetry, modifier) {
-            Details(it, state.isOwn, state.busy, onReserve, onChat, onOpenSeller, onReport) {
+            val price = @Composable { PriceIndicationCard(state.price, onRetryPrice) }
+            Details(it, state.isOwn, state.busy, onReserve, onChat, onOpenSeller, onReport, price) {
                 Photos(it.photos, canChange, state.busy, onDelete = { id -> photoToDelete = id })
                 if (canChange) {
                     PhotoButtons(
@@ -161,6 +164,7 @@ private fun Details(
     onChat: () -> Unit,
     onOpenSeller: (Int) -> Unit,
     onReport: () -> Unit,
+    priceIndication: @Composable () -> Unit,
     photos: @Composable () -> Unit
 ) {
     val locale = currentLocale()
@@ -180,6 +184,7 @@ private fun Details(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.secondary
         )
+        priceIndication()
         HorizontalDivider()
 
         Fact(R.string.detail_type, stringResource(vehicle.type.label))

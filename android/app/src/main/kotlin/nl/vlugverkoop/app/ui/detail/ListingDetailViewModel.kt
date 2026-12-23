@@ -12,18 +12,21 @@ import nl.vlugverkoop.app.data.ListingRepository
 import nl.vlugverkoop.app.data.ReservationRepository
 import nl.vlugverkoop.app.data.api.ApiException
 import nl.vlugverkoop.app.data.model.Listing
+import nl.vlugverkoop.app.data.model.PriceIndication
 import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.messageRes
 import nl.vlugverkoop.app.ui.photo.uploadPhoto
 
 /**
  * @property isOwn whether this is your own listing; then you can change and delete it.
+ * @property price the price indication, loaded after the listing itself.
  * @property deleted true once the listing is gone, so the screen can close.
  * @property reservationId set after asking to reserve, so the screen can show the request.
  * @property conversationId set after "chat with seller", so the screen can show the chat.
  */
 data class ListingDetailUiState(
     val listing: Loadable<Listing> = Loadable.Loading,
+    val price: Loadable<PriceIndication> = Loadable.Loading,
     val isOwn: Boolean = false,
     val busy: Boolean = false,
     val message: Int? = null,
@@ -140,6 +143,12 @@ class ListingDetailViewModel(
         }
     }
 
+    fun retryPrice() {
+        val listing = (state.value.listing as? Loadable.Loaded)?.value ?: return
+        _state.update { it.copy(price = Loadable.Loading) }
+        viewModelScope.launch { loadPrice(listing) }
+    }
+
     fun reservationOpened() = _state.update { it.copy(reservationId = null) }
 
     fun messageShown() = _state.update { it.copy(message = null) }
@@ -149,9 +158,19 @@ class ListingDetailViewModel(
             val listing = listings.get(listingId)
             _state.update { it.copy(listing = Loadable.Loaded(listing), isOwn = listing.seller.id == userId) }
             if (listing.seller.id != userId) loadFavorite()
+            loadPrice(listing)
         } catch (e: ApiException) {
             _state.update { it.copy(listing = Loadable.Failed(e.messageRes())) }
         }
+    }
+
+    private suspend fun loadPrice(listing: Listing) {
+        val price = try {
+            Loadable.Loaded(listings.priceIndication(listing.vehicle))
+        } catch (e: ApiException) {
+            Loadable.Failed(e.messageRes())
+        }
+        _state.update { it.copy(price = price) }
     }
 
     /** Only the heart depends on this, so when it fails the heart is simply not shown. */

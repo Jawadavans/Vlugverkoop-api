@@ -56,6 +56,9 @@ sealed interface Vehicle {
     val price: Double
     val mileage: Int
     val estimatedValue: Double
+
+    /** The number within its own kind (/cars/{id} and so on), not the number of the listing. */
+    val id: Int
 }
 
 @Serializable
@@ -67,7 +70,8 @@ data class Car(
     override val price: Double,
     override val mileage: Int,
     override val estimatedValue: Double,
-    val doors: Int
+    val doors: Int,
+    override val id: Int = 0
 ) : Vehicle
 
 @Serializable
@@ -82,7 +86,8 @@ data class Motorcycle(
     val engineCc: Int,
     val powerKw: Int,
     val style: MotorcycleStyle,
-    val licenseCategory: LicenseCategory
+    val licenseCategory: LicenseCategory,
+    override val id: Int = 0
 ) : Vehicle
 
 @Serializable
@@ -95,7 +100,8 @@ data class Scooter(
     override val mileage: Int,
     override val estimatedValue: Double,
     val maxSpeedKmh: Int,
-    val plateColor: PlateColor
+    val plateColor: PlateColor,
+    override val id: Int = 0
 ) : Vehicle
 
 val Vehicle.type: VehicleType
@@ -120,3 +126,19 @@ data class Listing(
 ) {
     val title: String get() = "${vehicle.brand} ${vehicle.model}"
 }
+
+enum class PriceLabel { GOOD_DEAL, FAIR, TOO_EXPENSIVE, NOT_ENOUGH_DATA }
+
+/**
+ * What the server thinks of an asking price, compared with similar vehicles.
+ *
+ * @property indicationPrice null when there is too little to compare with.
+ * @property differencePercent how far the asking price is above (positive) or below the indication.
+ */
+@Serializable
+data class PriceIndication(
+    val label: PriceLabel,
+    val indicationPrice: Int? = null,
+    val differencePercent: Double? = null,
+    val comparedWithIds: List<Int> = emptyList()
+)

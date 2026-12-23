@@ -279,7 +279,8 @@ private fun entries(
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenSeller = { backStack.open(SellerKey(it)) },
                 onReport = { backStack.open(ReportKey(listingId = key.listingId)) },
-                onChat = viewModel::openChat
+                onChat = viewModel::openChat,
+                onRetryPrice = viewModel::retryPrice
             )
         }
         entry<ChatListKey> {
@@ -437,6 +438,8 @@ private fun entries(
                 backStack.back()
                 // A new listing: show it. A changed one is already underneath
                 if (key.listingId == null) backStack.open(DetailKey(id))
+                // Straight on to the form of that listing, on top of it
+                if (state.changePrice) backStack.open(FormKey(id))
             }
             val context = LocalContext.current.applicationContext
             val useLocation = askingForLocation { viewModel.useLocation { currentLocation(context) } }
@@ -448,7 +451,9 @@ private fun entries(
                 onChange = viewModel::onChange,
                 onSave = viewModel::save,
                 onMessageShown = viewModel::messageShown,
-                onUseLocation = useLocation
+                onUseLocation = useLocation,
+                onDone = viewModel::done,
+                onRetryPrice = viewModel::loadPrice
             )
         }
     }

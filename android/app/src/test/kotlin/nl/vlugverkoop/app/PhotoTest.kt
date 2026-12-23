@@ -20,7 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
-private object NoReservations : ReservationRepository {
+internal object NoReservations : ReservationRepository {
     override suspend fun request(listingId: Int): Reservation = error("not expected")
     override suspend fun history(role: Role): List<Reservation> = error("not expected")
     override suspend fun get(id: Int): Reservation = error("not expected")

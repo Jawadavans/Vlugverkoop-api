@@ -20,6 +20,9 @@ import nl.vlugverkoop.app.data.model.ListingFilter
 import nl.vlugverkoop.app.data.model.ListingStatus
 import nl.vlugverkoop.app.data.model.NewListing
 import nl.vlugverkoop.app.data.model.Person
+import nl.vlugverkoop.app.data.model.PriceIndication
+import nl.vlugverkoop.app.data.model.PriceLabel
+import nl.vlugverkoop.app.data.model.Vehicle
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
@@ -75,4 +78,7 @@ open class FakeListingRepository : ListingRepository {
     override suspend fun delete(id: Int): Unit = error("not expected")
     override suspend fun addPhoto(id: Int, jpeg: ByteArray): Listing = error("not expected")
     override suspend fun deletePhoto(id: Int, photoId: Int): Unit = error("not expected")
+
+    // Every listing screen asks for this, so it has a plain answer instead of an error
+    override suspend fun priceIndication(vehicle: Vehicle) = PriceIndication(PriceLabel.NOT_ENOUGH_DATA)
 }

@@ -1,12 +1,15 @@
 package nl.vlugverkoop.app.ui.form
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -18,11 +21,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import nl.vlugverkoop.app.R
 import nl.vlugverkoop.app.data.model.MotorcycleStyle
+import nl.vlugverkoop.app.data.model.PriceIndication
 import nl.vlugverkoop.app.data.model.VehicleType
 import nl.vlugverkoop.app.ui.common.BusyButton
 import nl.vlugverkoop.app.ui.common.ChoiceField
 import nl.vlugverkoop.app.ui.common.FormField
+import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.LoadableContent
+import nl.vlugverkoop.app.ui.common.PriceIndicationCard
 import nl.vlugverkoop.app.ui.common.ScreenScaffold
 import nl.vlugverkoop.app.ui.common.label
 
@@ -35,14 +41,23 @@ fun ListingFormScreen(
     onChange: (ListingForm) -> Unit,
     onSave: () -> Unit,
     onMessageShown: () -> Unit,
-    onUseLocation: () -> Unit = {}
+    onUseLocation: () -> Unit = {},
+    onDone: (changePrice: Boolean) -> Unit = {},
+    onRetryPrice: () -> Unit = {}
 ) {
+    val placed = state.placed != null
+    // Back after placing goes on to the listing, never to a form that could be saved again
+    BackHandler(enabled = placed) { onDone(false) }
     ScreenScaffold(
         title = stringResource(if (isNew) R.string.form_new_title else R.string.form_edit_title),
-        onBack = onBack,
+        onBack = if (placed) ({ onDone(false) }) else onBack,
         message = state.message,
         onMessageShown = onMessageShown
     ) { modifier ->
+        if (placed) {
+            Placed(state.price, onRetryPrice, onDone, modifier)
+            return@ScreenScaffold
+        }
         LoadableContent(state.data, onRetry, modifier) { data ->
             val form = state.form
             Column(
@@ -101,6 +116,29 @@ fun ListingFormScreen(
 
                 BusyButton(stringResource(R.string.action_save), state.busy, onSave)
             }
+        }
+    }
+}
+
+/** Shown right after placing a listing: what the server thinks of the price. */
+@Composable
+private fun Placed(
+    price: Loadable<PriceIndication>,
+    onRetryPrice: () -> Unit,
+    onDone: (changePrice: Boolean) -> Unit,
+    modifier: Modifier
+) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.form_placed), style = MaterialTheme.typography.headlineSmall)
+        PriceIndicationCard(price, onRetryPrice)
+        Button(onClick = { onDone(false) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_open_listing))
+        }
+        OutlinedButton(onClick = { onDone(true) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_change_price))
         }
     }
 }
