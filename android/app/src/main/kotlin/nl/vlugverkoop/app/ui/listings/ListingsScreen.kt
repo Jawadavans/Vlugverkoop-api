@@ -1,5 +1,6 @@
 package nl.vlugverkoop.app.ui.listings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,8 +61,11 @@ fun ListingsScreen(
     onToggleMap: () -> Unit = {},
     onSelectDistrict: (name: String, city: String) -> Unit = { _, _ -> },
     onMessageShown: () -> Unit = {},
-    onSaveSearch: () -> Unit = {}
+    onSaveSearch: () -> Unit = {},
+    onShowList: () -> Unit = {}
 ) {
+    // Back on the map goes to the list instead of leaving the app
+    BackHandler(enabled = state.showMap, onBack = onShowList)
     ScreenScaffold(
         title = stringResource(R.string.listings_title),
         message = state.message,
@@ -204,7 +209,7 @@ private fun DistanceFilter(state: ListingsUiState, actions: DistanceActions, onS
 private fun distanceText(km: Int?): String =
     if (km == null) stringResource(R.string.distance_any) else stringResource(R.string.distance_km, km)
 
-/** Search text, vehicle type and price. "Search" on the keyboard applies them. */
+/** Search text, vehicle type and price. The button and "Search" on the keyboard apply them. */
 @Composable
 private fun Filters(
     state: ListingsUiState,
@@ -215,18 +220,22 @@ private fun Filters(
     onApply: () -> Unit
 ) {
     val focus = LocalFocusManager.current
-    val apply = KeyboardActions(onSearch = {
+    val search = {
         focus.clearFocus()
         onApply()
-    })
+    }
+    val apply = KeyboardActions(onSearch = { search() })
     val text = KeyboardOptions(imeAction = ImeAction.Search)
     val number = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Search)
 
     Column(Modifier.padding(horizontal = 16.dp)) {
-        FormField(
-            state.search, onSearch, R.string.field_search,
-            keyboardOptions = text, keyboardActions = apply
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FormField(
+                state.search, onSearch, R.string.field_search, Modifier.weight(1f),
+                keyboardOptions = text, keyboardActions = apply
+            )
+            Button(onClick = search) { Text(stringResource(R.string.action_search)) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FormField(
                 state.minPrice, onMinPrice, R.string.field_min_price, Modifier.weight(1f),

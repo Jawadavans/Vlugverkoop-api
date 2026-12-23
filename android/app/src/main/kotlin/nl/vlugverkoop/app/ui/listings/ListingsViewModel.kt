@@ -127,6 +127,11 @@ class ListingsViewModel(
         viewModelScope.launch { settings.setShowMap(showMap) }
     }
 
+    /** Back on the map. Not a toggle, so pressing back twice quickly cannot open the map again. */
+    fun showList() {
+        if (state.value.showMap) toggleMap()
+    }
+
     /** Keeps the current filters. A position is not kept, only a district that was picked. */
     fun saveSearch() {
         val request = with(state.value) {

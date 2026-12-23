@@ -1,6 +1,7 @@
 package nl.vlugverkoop.app
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import nl.vlugverkoop.app.data.api.ApiException
 import nl.vlugverkoop.app.data.model.DistrictChoice
 import nl.vlugverkoop.app.data.model.Listing
@@ -34,6 +35,18 @@ class ViewModelTest {
 
         val shown = viewModel.state.value.listings as Loadable.Loaded
         assertEquals(listOf(2), shown.value.map { it.id })
+    }
+
+    @Test
+    fun `going back from the map shows the list and remembers that`() = runTest {
+        val settings = FakeSettings(showMap = true)
+        val viewModel = listingsViewModel(FakeListingRepository(), settings = settings)
+
+        viewModel.showList()
+        viewModel.showList()
+
+        assertEquals(false, viewModel.state.value.showMap)
+        assertEquals(false, settings.showMap())
     }
 
     @Test

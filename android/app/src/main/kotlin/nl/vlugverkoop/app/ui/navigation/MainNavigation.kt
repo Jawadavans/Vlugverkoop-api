@@ -186,7 +186,8 @@ private fun entries(
                 onToggleMap = viewModel::toggleMap,
                 onSelectDistrict = viewModel::onSelectDistrict,
                 onMessageShown = viewModel::messageShown,
-                onSaveSearch = viewModel::saveSearch
+                onSaveSearch = viewModel::saveSearch,
+                onShowList = viewModel::showList
             )
         }
         entry<FavoritesKey> {
