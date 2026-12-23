@@ -2,6 +2,8 @@ package nl.vlugverkoop.repository
 
 import java.time.Clock
 import nl.vlugverkoop.database.Cars
+import nl.vlugverkoop.database.Conversations
+import nl.vlugverkoop.database.Messages
 import nl.vlugverkoop.database.Districts
 import nl.vlugverkoop.database.Favorites
 import nl.vlugverkoop.database.ListingPhotos
@@ -174,12 +176,17 @@ class ListingRepository(private val database: Database, private val clock: Clock
         var files = emptyList<String>()
         // A reported listing is kept too: deleting it would throw away what was reported
         val reported = !Reports.selectAll().where { Reports.listingId eq id }.empty()
-        if (findReservationsOfListing(id).isEmpty() && !reported) {
+        // And one with chat messages: deleting it would take the chat away from the buyer
+        val chats = Conversations.select(Conversations.id).where { Conversations.listingId eq id }
+            .map { it[Conversations.id].value }
+        val talkedAbout = !Messages.selectAll().where { Messages.conversationId inList chats }.empty()
+        if (findReservationsOfListing(id).isEmpty() && !reported && !talkedAbout) {
             val vehicleId = checkNotNull(findVehicleId(id))
             // Everything that points to the listing first, then the listing, then the vehicle
             files = ListingPhotos.selectAll().where { ListingPhotos.listingId eq id }.map { it[ListingPhotos.fileName] }
             ListingPhotos.deleteWhere { ListingPhotos.listingId eq id }
             Favorites.deleteWhere { Favorites.listingId eq id }
+            Conversations.deleteWhere { Conversations.listingId eq id }
             Listings.deleteWhere { Listings.id eq id }
             deleteVehicle(vehicleId)
         } else {

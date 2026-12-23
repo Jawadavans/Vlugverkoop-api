@@ -852,3 +852,44 @@ Authorization: Bearer {{daanToken}}
 Content-Type: application/json
 
 { "reason": "BORING" }
+
+### ---------- CHAT ----------
+
+### Daan starts a chat about listing 7 of Sanne; the id is saved as {{chatId}} (201)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("chatId", response.body.id); %}
+
+### Asking again gives the same conversation (200)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{daanToken}}
+
+### Daan writes a message (201)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/messages
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "text": "Is hij nog te koop?" }
+
+### Sanne sees her conversations
+GET http://127.0.0.1:8080/me/conversations
+Authorization: Bearer {{token}}
+
+### Sanne reads the messages; the app asks again every few seconds with ?after=
+GET http://127.0.0.1:8080/conversations/{{chatId}}/messages?after=0
+Authorization: Bearer {{token}}
+
+### Sanne cannot start a chat about her own listing (403)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{token}}
+
+### An empty message (400)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": " " }
+
+### Without logging in (401)
+GET http://127.0.0.1:8080/conversations/{{chatId}}/messages

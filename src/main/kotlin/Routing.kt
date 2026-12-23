@@ -26,7 +26,9 @@ import nl.vlugverkoop.routes.reviewRoutes
 import nl.vlugverkoop.repository.ScooterRepository
 import nl.vlugverkoop.repository.UserRepository
 import nl.vlugverkoop.routes.accountRoutes
+import nl.vlugverkoop.repository.ChatRepository
 import nl.vlugverkoop.routes.carRoutes
+import nl.vlugverkoop.routes.chatRoutes
 import nl.vlugverkoop.routes.listingChangeRoutes
 import nl.vlugverkoop.routes.listingRoutes
 import nl.vlugverkoop.routes.motorcycleRoutes
@@ -121,6 +123,7 @@ fun Application.configureRoutes(
             listings, reservations, FavoriteRepository(database), SavedSearchRepository(database), districts
         )
         reservationRoutes(reservationService, reservations, clock)
+        chatRoutes(ChatRepository(database, clock), listings, reservations)
         reviewRoutes(
             users, listings, reservations, ReviewRepository(database, clock), ReportRepository(database, clock)
         )

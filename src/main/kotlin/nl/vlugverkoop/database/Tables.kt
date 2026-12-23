@@ -15,6 +15,7 @@ private const val ENUM_LENGTH = 20
 private const val NAME_LENGTH = 100
 private const val REVIEW_LENGTH = 1000
 private const val DETAILS_LENGTH = 500
+private const val MESSAGE_LENGTH = 1000
 private const val EMAIL_LENGTH = 254
 private const val DISTRICT_CODE_LENGTH = 8
 private const val BCRYPT_HASH_LENGTH = 60
@@ -186,6 +187,30 @@ object Reports : IntIdTable("reports") {
     }
 }
 
+/**
+ * The chat of one buyer about one listing. The seller is not stored: it follows from the listing.
+ */
+object Conversations : IntIdTable("conversations") {
+    val listingId = reference("listing_id", Listings)
+    val buyerId = reference("buyer_id", Users).index()
+    val createdAt = long("created_at")
+
+    init {
+        uniqueIndex(listingId, buyerId)
+    }
+}
+
+/** A chat message. The id goes up with every message, so it also gives the order. */
+object Messages : IntIdTable("messages") {
+    val conversationId = reference("conversation_id", Conversations).index()
+    val senderId = reference("sender_id", Users)
+
+    // Not called "text": that is a word of SQL
+    val messageText = varchar("message_text", MESSAGE_LENGTH)
+    val sentAt = long("sent_at")
+}
+
 /** Every table, for creating and dropping the schema. */
 val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos, Favorites,
-    SavedSearches, Reviews, Reports)
+    SavedSearches, Reviews, Reports,
+    Conversations, Messages)
