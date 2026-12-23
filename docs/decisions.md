@@ -87,3 +87,13 @@ Choices made while building, with the reason. Choices that differ from the team'
 | A share also ends after 60 seconds without a new position | A killed app cannot send "stop" | Trusting the app |
 | Leaving the chat or the app stops sharing; turning the phone does not | The stop button is only in the chat, so sharing is never invisible | Sharing while elsewhere in the app |
 | A live position is the only exact position another user ever gets | The user asks for it, sees that it is on, and can stop it | Showing only the district |
+
+## Phase 9: finishing
+
+| Choice | Why | Rejected |
+|---|---|---|
+| Diagrams as Mermaid text in `docs/diagrams.md` | Changes are visible in a commit, and GitHub draws them | Pictures from a drawing program |
+| Several small class diagrams | Each one can be explained on its own | One diagram with every class |
+| Short names in the tab bar ("Verkopen", "Reserveren") | With five tabs "Reserveringen" was cut in the middle of the word | A smaller font; hiding the names |
+| The second person in the demo is a `.http` file | One emulator is enough | Two emulators |
+

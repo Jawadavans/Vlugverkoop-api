@@ -53,4 +53,7 @@ Listed with their reasons in [decisions.md](decisions.md) and, where they differ
 | App and server (phase 7) | 164 backend tests, 43 app unit tests, lint, `requests.http`. On the emulator: a review after a completed sale, the seller's reviews, reporting a user and a listing |
 | Left over from phases 4 and 5 | On the emulator on 23 December: a successful edit, accept and reject as seller, a car and a scooter, saving the profile name |
 | App and server (phase 8) | 181 backend tests, 55 app unit tests, 15 screen tests, lint, every request in `requests.http`. On the emulator, with the other side through the API: sending and receiving a message, no polling in the background, sharing a location (consent asked), the other's position on the map, turning the screen (keeps sharing), Home, Back and force-stopping the app (each ends the sharing; after a force-stop within 65 seconds). The full 30 minutes were only tested with a test clock |
+| Diagrams (phase 9) | The ERD was compared with `Tables.kt` table by table and column by column by a script; every Mermaid diagram was rendered |
+| Start instructions (phase 9) | A fresh clone: the server built, tested and started; the app built, tested and installed |
+| Demo script (phase 9) | Every step done on the emulator in Dutch; the requests of `demo-seller.http` answered as described. The script was not timed |
 | Screen tests | All ran on the emulator on 23 December (15 after phase 8), none failed. A person has not tried the app yet |

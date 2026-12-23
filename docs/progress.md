@@ -14,7 +14,7 @@ Read this first when you pick up the work. Updated with every finished step.
 | 6 | Photos, map, distance filter, favourites, saved searches | done, checked on the emulator on 2026-12-23 |
 | 7 | Reviews and reporting | done (164 backend, 43 app unit, 12 screen tests), checked on the emulator |
 | 8 | Chat, then live location | done (181 backend, 55 app unit, 15 screen tests), checked on the emulator |
-| 9 | Translations, tests, diagrams, README, demo script, final report | to do |
+| 9 | Translations, tests, diagrams, README, demo script, final report | done (181 backend, 55 app unit, 15 screen tests), checked on the emulator |
 
 ## Checked on the emulator (2026-12-23)
 
@@ -25,7 +25,12 @@ To give the emulator a position, send it **while** the app is asking:
 `adb emu geo fix <longitude> <latitude>` a few times in a row. Test accounts and data live in a database outside
 the repository; a fresh one can be filled with `requests.http`.
 
-Phase 8 was checked the same way. Next: phase 9.
+Phase 8 was checked the same way.
+
+In phase 9 the README was followed in a fresh clone, the demo script was walked through in Dutch and the
+remaining functions were tried once more on that build. Found and fixed: the Dutch tab bar cut a word.
+Nothing of the assignment is left to build. Still to do by the owner: push the branch, try the app, study the
+learning documents, practise the demo.
 
 ## How to continue
 

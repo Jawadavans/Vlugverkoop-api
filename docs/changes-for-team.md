@@ -6,7 +6,7 @@ elke fase bijgewerkt.
 ## Eerst dit: zo start je de server nu
 
 De server start alleen met de omgevingsvariabele `JWT_SECRET` (minimaal 32 tekens). Hoe je die zet
-staat in de [README](../README.md#run). Heb je nog een databasebestand in `data/`, start dan één
+staat in de [README](../README.md#1-run-the-server). Heb je nog een databasebestand in `data/`, start dan één
 keer met `./gradlew run --args="-P:database.reset=true"`. Voor `./gradlew test` hoef je niets in te
 stellen.
 
@@ -159,3 +159,12 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
 - Belangrijk voor wie de app van GitHub haalt: in `.gitignore` stond `data/`, en daardoor ontbrak de
   hele datalaag van de app in Git. Dat is hersteld met `/data/`. Commits van vóór die reparatie
   bouwen de app niet.
+
+## Fase 9: afronden
+
+- De [README](../README.md) legt nu uit hoe je server en app vanaf nul start.
+- Nieuw: [diagrammen](diagrams.md) (klassendiagrammen en de ERD), een [demo-draaiboek](demo-script.md) en
+  `demo-seller.http`, dat tijdens de demo de tweede persoon speelt.
+- In de app heten de tabbladen onderaan in het Nederlands nu **Verkopen** en **Reserveren**, omdat de
+  lange woorden niet pasten.
+- Aan de servercode is in deze fase niets veranderd.
