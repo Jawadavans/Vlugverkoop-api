@@ -8,6 +8,7 @@ import nl.vlugverkoop.database.Districts
 import nl.vlugverkoop.database.Favorites
 import nl.vlugverkoop.database.ListingPhotos
 import nl.vlugverkoop.database.Listings
+import nl.vlugverkoop.database.LiveLocations
 import nl.vlugverkoop.database.Reports
 import nl.vlugverkoop.database.Motorcycles
 import nl.vlugverkoop.database.Scooters
@@ -186,6 +187,7 @@ class ListingRepository(private val database: Database, private val clock: Clock
             files = ListingPhotos.selectAll().where { ListingPhotos.listingId eq id }.map { it[ListingPhotos.fileName] }
             ListingPhotos.deleteWhere { ListingPhotos.listingId eq id }
             Favorites.deleteWhere { Favorites.listingId eq id }
+            LiveLocations.deleteWhere { LiveLocations.conversationId inList chats }
             Conversations.deleteWhere { Conversations.listingId eq id }
             Listings.deleteWhere { Listings.id eq id }
             deleteVehicle(vehicleId)

@@ -210,7 +210,26 @@ object Messages : IntIdTable("messages") {
     val sentAt = long("sent_at")
 }
 
+/**
+ * Where someone is, while they share it in a chat. Only the last position: every update
+ * overwrites it, and the row is removed when the sharing ends.
+ */
+object LiveLocations : IntIdTable("live_locations") {
+    val conversationId = reference("conversation_id", Conversations)
+    val userId = reference("user_id", Users)
+    val latitude = double("latitude")
+    val longitude = double("longitude")
+    val updatedAt = long("updated_at")
+
+    /** Set when the sharing starts and never moved. */
+    val expiresAt = long("expires_at")
+
+    init {
+        uniqueIndex(conversationId, userId)
+    }
+}
+
 /** Every table, for creating and dropping the schema. */
 val allTables = arrayOf(Users, Districts, Vehicles, Cars, Motorcycles, Scooters, Listings, Reservations, ListingPhotos, Favorites,
     SavedSearches, Reviews, Reports,
-    Conversations, Messages)
+    Conversations, Messages, LiveLocations)

@@ -36,5 +36,8 @@ enum class ErrorCode {
     TOO_MANY_SEARCHES,
 
     /** This reservation has a review already. */
-    ALREADY_REVIEWED
+    ALREADY_REVIEWED,
+
+    /** A new position while you are not (or no longer) sharing your location. */
+    NOT_SHARING
 }

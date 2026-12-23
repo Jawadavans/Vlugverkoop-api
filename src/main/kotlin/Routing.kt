@@ -15,9 +15,11 @@ import java.nio.file.Path
 import nl.vlugverkoop.rdw.RdwClient
 import nl.vlugverkoop.reservation.ReservationService
 import nl.vlugverkoop.reservation.startExpiryTask
+import nl.vlugverkoop.reservation.startPeriodicTask
 import nl.vlugverkoop.repository.CarRepository
 import nl.vlugverkoop.repository.DistrictRepository
 import nl.vlugverkoop.repository.ListingRepository
+import nl.vlugverkoop.repository.LiveLocationRepository
 import nl.vlugverkoop.repository.MotorcycleRepository
 import nl.vlugverkoop.repository.ReservationRepository
 import nl.vlugverkoop.repository.ReportRepository
@@ -31,6 +33,7 @@ import nl.vlugverkoop.routes.carRoutes
 import nl.vlugverkoop.routes.chatRoutes
 import nl.vlugverkoop.routes.listingChangeRoutes
 import nl.vlugverkoop.routes.listingRoutes
+import nl.vlugverkoop.routes.liveLocationRoutes
 import nl.vlugverkoop.routes.motorcycleRoutes
 import nl.vlugverkoop.routes.plateRoutes
 import nl.vlugverkoop.routes.priceIndicationRoutes
@@ -104,7 +107,11 @@ fun Application.configureRoutes(
     val districts = DistrictRepository(database)
     val reservations = ReservationRepository(database, listings)
     val reservationService = ReservationService(database, clock)
+    val chats = ChatRepository(database, clock)
+    val liveLocations = LiveLocationRepository(database, clock)
+    // Separately, so a failing one does not stop the other
     startExpiryTask(reservationService, expiryInterval)
+    startPeriodicTask(expiryInterval) { liveLocations.removeEnded() }
 
     // Before the routes, because the routes use it
     configureSecurity(tokens, users)
@@ -123,7 +130,8 @@ fun Application.configureRoutes(
             listings, reservations, FavoriteRepository(database), SavedSearchRepository(database), districts
         )
         reservationRoutes(reservationService, reservations, clock)
-        chatRoutes(ChatRepository(database, clock), listings, reservations)
+        chatRoutes(chats, listings, reservations)
+        liveLocationRoutes(chats, liveLocations, clock)
         reviewRoutes(
             users, listings, reservations, ReviewRepository(database, clock), ReportRepository(database, clock)
         )

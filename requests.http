@@ -893,3 +893,41 @@ Content-Type: application/json
 
 ### Without logging in (401)
 GET http://127.0.0.1:8080/conversations/{{chatId}}/messages
+
+### ---------- LIVE LOCATION (inside the chat above) ----------
+
+### Daan starts sharing for at most 30 minutes (204)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.589, "longitude": 4.776 }
+
+### Daan moves; do this within a minute, or the sharing has ended (204, or 409 when it has)
+PUT http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.5893, "longitude": 4.7765 }
+
+### Sanne sees where Daan is
+GET http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{token}}
+
+### Daan stops; the position is removed (204)
+DELETE http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+
+### A new position after stopping does not share again (409)
+PUT http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.589, "longitude": 4.776 }
+
+### A place that does not exist (400)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 91, "longitude": 4 }
