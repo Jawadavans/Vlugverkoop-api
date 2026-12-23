@@ -10,7 +10,7 @@ local.properties
 
 # Local database
 *.db
-data/
+/data/
 
 # IntelliJ: personal settings stay local, the shared code style stays in Git
 .idea/*
