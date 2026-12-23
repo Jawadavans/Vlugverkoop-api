@@ -141,7 +141,7 @@ classDiagram
         +findForUser(conversationId, userId)
         +findByUser(userId)
         +messages(conversationId, after)
-        +addMessage(conversationId, senderId, text)
+        +addMessage(conversation, senderId, text)
     }
     class LiveLocationRepository {
         +start(conversationId, userId, latitude, longitude)
