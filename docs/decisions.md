@@ -97,3 +97,14 @@ Choices made while building, with the reason. Choices that differ from the team'
 | Short names in the tab bar ("Verkopen", "Reserveren") | With five tabs "Reserveringen" was cut in the middle of the word | A smaller font; hiding the names |
 | The second person in the demo is a `.http` file | One emulator is enough | Two emulators |
 
+## Last round: price indication and plate check in the app
+
+| Choice | Why | Rejected |
+|---|---|---|
+| The price indication is shown right after saving a new listing, not while typing | The existing route can only judge a stored vehicle, and it had to stay as it is | A new server route; rebuilding the formula in the app; storing a temporary vehicle, which would change the comparisons of others |
+| After placing, a step in the form with "View listing" and "Change the price"; Back goes on to the listing | The seller can act on the answer, and cannot save the same vehicle twice | A dialog; going back to the filled-in form |
+| A failed indication does not undo or block placing | The listing already exists | Treating it as a failed save |
+| The plate is optional and not stored | The app works without RDW; no extra data about people | A required plate; storing it with the listing |
+| RDW data only overwrites what RDW knows | Price, mileage and place typed by the seller stay | Replacing the whole form |
+| Back on the map runs "show list", not the toggle | A quick double Back cannot open the map again | Toggle |
+| A search button next to the keyboard's search key | Visible for who does not know the key | Only the keyboard key |

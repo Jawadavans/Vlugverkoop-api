@@ -25,6 +25,8 @@ Given in the instructions:
   variable; no password in any answer or log; GPS data removed from photos; live location only with consent
   and for at most 30 minutes.
 - The price indication of Jawad stays as it is.
+- Last round: show the price indication and the plate check in the app, Back on the map returns to the list,
+  a visible search button, and each team member shows their own feature in the demo.
 
 ## Choices Claude made
 
@@ -57,3 +59,4 @@ Listed with their reasons in [decisions.md](decisions.md) and, where they differ
 | Start instructions (phase 9) | A fresh clone: the server built, tested and started; the app built, tested and installed |
 | Demo script (phase 9) | Every step done on the emulator in Dutch; the requests of `demo-seller.http` answered as described. The script was not timed |
 | Screen tests | All ran on the emulator on 23 December (15 after phase 8), none failed. A person has not tried the app yet |
+| Last round | 181 server tests, 69 app unit tests, 28 screen tests (13 new, Dutch and English), lint. On the emulator in Dutch: accept, reject and complete as seller, checked on the server afterwards; the indication on three listings and after placing; a plate lookup at the real RDW; Back on the map, also after restarting; the search button with text and price; the demo script replayed on fresh data |

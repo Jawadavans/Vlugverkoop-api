@@ -168,3 +168,23 @@ Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
 - In de app heten de tabbladen onderaan in het Nederlands nu **Verkopen** en **Reserveren**, omdat de
   lange woorden niet pasten.
 - Aan de servercode is in deze fase niets veranderd.
+
+## Laatste ronde: jullie functies staan in de app
+
+Aan de servercode is niets veranderd. Jawad: je prijsberekening is precies zoals hij was. Younes: je
+kentekencheck ook.
+
+- **Jawad:** de app toont je prijsindicatie bij elke advertentie en direct na het plaatsen. Let op:
+  in je routes is `{id}` het nummer van het **voertuig** (`/scooters/5`), niet van de advertentie.
+  In `PRIJSINDICATIE-UITLEG.md` staat bij `vehicleId` nog "het id van de advertentie"; dat heb ik niet
+  aangepast, want het is jouw document.
+- **Younes:** bij een nieuwe advertentie zit nu een veld voor het kenteken. Op 23 december gaf de
+  echte RDW antwoord (in je document staat dat hij tijdens het bouwen niet bereikbaar was).
+- **Voor allebei:** lees [PRIJS-KENTEKEN-APP-LEREN.md](../PRIJS-KENTEKEN-APP-LEREN.md), want je kunt
+  vragen krijgen over de schermen bij je functie. Jullie onderdeel van de demo staat in
+  [demo-script.md](demo-script.md).
+
+### Vraag die een docent kan stellen
+Bij een auto staan **Geschatte waarde** en **Indicatieprijs** onder elkaar, en die kunnen ver uit
+elkaar liggen (de BMW in de demodata: € 3.000 en € 8.550). Het zijn twee verschillende berekeningen:
+afschrijving van dit voertuig, en een vergelijking met vergelijkbare voertuigen.

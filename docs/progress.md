@@ -110,3 +110,19 @@ Only call something "works" when it has been run.
 
 Web assessment 2027-01-12, Kotlin assessment 2027-01-19 (maybe 01-26). Hand-in date unknown. If phase 6 is not done on
 Saturday 2027-01-09, ask what to drop.
+
+## Last round (23 December): four requested points
+
+| Point | State |
+|---|---|
+| Price indication (Jawad) on a listing and after placing | Done |
+| Licence plate check (Younes) in the form for a new listing; it was not in the app yet | Done |
+| Back on the map returns to the list | Done |
+| Search button for text and price | Done |
+| Tests for these, in Dutch and English | Done |
+| Accept, reject and complete as seller in the app, on the latest version | Done by hand |
+| Demo script with each team member's own feature | Done and replayed on fresh data |
+
+Checks on the final code: clean build and 181 server tests, 69 app unit tests, 28 screen tests on the
+emulator, lint without issues, `requests.http` 131 requests (one 404 for a plate RDW does not know,
+which the file allows). No server code changed in this round.
