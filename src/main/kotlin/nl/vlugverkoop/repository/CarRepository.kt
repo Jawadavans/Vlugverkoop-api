@@ -1,23 +1,28 @@
 package nl.vlugverkoop.repository
 
+import nl.vlugverkoop.database.Cars
+import nl.vlugverkoop.database.Vehicles
+import nl.vlugverkoop.database.deleteVehicle
+import nl.vlugverkoop.database.insertVehicle
+import nl.vlugverkoop.database.query
+import nl.vlugverkoop.database.requireNotListed
+import nl.vlugverkoop.database.toCar
+import nl.vlugverkoop.database.updateVehicle
 import nl.vlugverkoop.model.Car
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * Stores cars in memory. Will be replaced by a real database later.
+ * Stores cars in the database: the shared part in [Vehicles], the rest in [Cars].
  */
-class CarRepository {
+class CarRepository(private val database: Database) {
 
-    private val cars = mutableListOf(
-        Car(1, "Volkswagen", "Golf", 2018, 14500.0, 85000, 5),
-        Car(2, "Toyota", "Yaris", 2020, 16950.0, 42000, 5),
-        Car(3, "BMW", "3 Series", 2016, 18750.0, 120000, 4),
-        Car(4, "Volkswagen", "Polo", 2021, 17250.0, 31000, 5),
-        Car(5, "Peugeot", "208", 2015, 6950.0, 135000, 3),
-        Car(6, "Tesla", "Model 3", 2022, 34900.0, 48000, 4)
-    )
-
-    /** Returns all cars. */
-    fun getAll(): List<Car> = cars.toList()
+    /** Returns all cars, ordered by id. */
+    suspend fun getAll(): List<Car> = database.query {
+        (Cars innerJoin Vehicles).selectAll().orderBy(Cars.id).map { it.toCar() }
+    }
 
     /**
      * Returns the cars that pass every filter. A filter that is null is skipped.
@@ -27,12 +32,12 @@ class CarRepository {
      * @param maxMileage highest mileage the buyer accepts.
      * @param doors exact number of doors.
      */
-    fun find(
+    suspend fun find(
         search: String? = null,
         maxPrice: Double? = null,
         maxMileage: Int? = null,
         doors: Int? = null
-    ): List<Car> = cars.filter {
+    ): List<Car> = getAll().filter {
         (search.isNullOrBlank() || "${it.brand} ${it.model}".contains(search.trim(), ignoreCase = true)) &&
             (maxPrice == null || it.price <= maxPrice) &&
             (maxMileage == null || it.mileage <= maxMileage) &&
@@ -40,30 +45,42 @@ class CarRepository {
     }
 
     /** Returns the car with this [id], or null when it does not exist. */
-    fun getById(id: Int): Car? = cars.find { it.id == id }
+    suspend fun getById(id: Int): Car? = database.query { findById(id) }
 
-    /** Returns the id the next new car should get. */
-    fun nextId(): Int = (cars.maxOfOrNull { it.id } ?: 0) + 1
-
-    /** Stores a new car. */
-    fun add(car: Car) {
-        cars.add(car)
+    /** Stores a new car and returns it with the id the database gave it. The id of [car] is ignored. */
+    suspend fun add(car: Car): Car = database.query {
+        val vehicleId = insertVehicle(car)
+        (Cars innerJoin Vehicles).selectAll().where { Vehicles.id eq vehicleId }.single().toCar()
     }
 
     /**
      * Replaces the stored car that has the same id as [car].
      *
      * @return false when no car with that id exists.
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the car belongs to a listing.
      */
-    fun update(car: Car): Boolean {
-        val index = cars.indexOfFirst { it.id == car.id }
-        if (index == -1) {
-            return false
-        }
-        cars[index] = car
-        return true
+    suspend fun update(car: Car): Boolean = database.query {
+        val vehicleId = findVehicleId(car.id) ?: return@query false
+        requireNotListed(vehicleId)
+        updateVehicle(vehicleId, car)
+        true
     }
 
-    /** Removes the car with this [id]. Returns false when it did not exist. */
-    fun delete(id: Int): Boolean = cars.removeIf { it.id == id }
+    /**
+     * Removes the car with this [id]. Returns false when it did not exist.
+     *
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the car belongs to a listing.
+     */
+    suspend fun delete(id: Int): Boolean = database.query {
+        val vehicleId = findVehicleId(id) ?: return@query false
+        requireNotListed(vehicleId)
+        deleteVehicle(vehicleId)
+        true
+    }
+
+    private fun findById(id: Int): Car? =
+        (Cars innerJoin Vehicles).selectAll().where { Cars.id eq id }.singleOrNull()?.toCar()
+
+    private fun findVehicleId(id: Int) =
+        Cars.selectAll().where { Cars.id eq id }.singleOrNull()?.get(Cars.vehicleId)
 }

@@ -47,7 +47,8 @@ class MotorcycleRoutesTest {
 
     @Test
     fun `GET returns and filters motorcycles, and POST only stores valid ones`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
 
         // GET: all motorcycles, with their details
         val all = client.get("/motorcycles")
@@ -116,7 +117,8 @@ class MotorcycleRoutesTest {
 
     @Test
     fun `PUT replaces and DELETE removes a motorcycle, both giving 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
 
         // PUT on an existing motorcycle: 200, replaced in place, no extra listing
         val replaced = client.put("/motorcycles/1") {
@@ -167,7 +169,7 @@ class MotorcycleRoutesTest {
 
     @Test
     fun `every filter works on its own and combined, and invalid filters give 400`() = testApplication {
-        configure()
+        configureTestApp()
 
         suspend fun ids(query: String) =
             Json.decodeFromString<List<MotorcycleResponse>>(client.get("/motorcycles?$query").bodyAsText()).map { it.id }

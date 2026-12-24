@@ -1,3 +1,102 @@
+### The data is stored in data/vlugverkoop.mv.db and stays after a restart.
+### The server needs the environment variable JWT_SECRET, see .env.example.
+### Start once with fresh demo data before running the whole file from top to bottom:
+###   ./gradlew run --args="-P:database.reset=true"
+### Run the two logins first: the requests after them use the token they save.
+### The demo password only exists in the demo data, for trying the app on your own computer.
+### Number 1 and 2 of every vehicle type are free to change and delete.
+### Number 3 to 6 belong to a listing: changing them here gives 409.
+
+### ---------- LOG IN ----------
+
+### Log in as the demo seller Sanne; the token is saved as {{token}}
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Log in as the demo seller Daan; the token is saved as {{daanToken}}
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "daan@example.com",
+  "password": "demo-password"
+}
+
+> {% client.global.set("daanToken", response.body.token); %}
+
+### ---------- ACCOUNT ----------
+
+### Register; the address is stored in lower case (201)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "Nieuw@Example.com",
+  "password": "correct-horse-battery",
+  "displayName": "Nieuw"
+}
+
+### Register the same address again (409)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "Nieuw@Example.com",
+  "password": "correct-horse-battery",
+  "displayName": "Nieuw"
+}
+
+### Register with wrong data (400 with errors)
+POST http://127.0.0.1:8080/auth/register
+Content-Type: application/json
+
+{
+  "email": "no-at-sign",
+  "password": "short",
+  "displayName": ""
+}
+
+### Log in with a wrong password (401)
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "sanne@example.com",
+  "password": "wrong-password"
+}
+
+### Log in with an unknown address: the same answer (401)
+POST http://127.0.0.1:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "wrong-password"
+}
+
+### Your own account
+GET http://127.0.0.1:8080/me
+Authorization: Bearer {{token}}
+
+### Change your display name
+PUT http://127.0.0.1:8080/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "displayName": "Sanne"
+}
+
+### Your own account without a token (401)
+GET http://127.0.0.1:8080/me
+
 ### ---------- CARS ----------
 
 ### Get all cars
@@ -21,8 +120,15 @@ GET http://127.0.0.1:8080/cars/99
 ### Get a car with an id that is not a number (400 with errors)
 GET http://127.0.0.1:8080/cars/abc
 
+### Create a car without logging in (401)
+POST http://127.0.0.1:8080/cars
+Content-Type: application/json
+
+{}
+
 ### Create a new car (201)
 POST http://127.0.0.1:8080/cars
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -36,6 +142,7 @@ Content-Type: application/json
 
 ### Create a car with wrong data (400 with errors)
 POST http://127.0.0.1:8080/cars
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -49,6 +156,7 @@ Content-Type: application/json
 
 ### Update car 2, for example after a price change (200)
 PUT http://127.0.0.1:8080/cars/2
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -62,6 +170,7 @@ Content-Type: application/json
 
 ### Update a car that does not exist (404)
 PUT http://127.0.0.1:8080/cars/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -75,9 +184,29 @@ Content-Type: application/json
 
 ### Delete car with id 1 (204)
 DELETE http://127.0.0.1:8080/cars/1
+Authorization: Bearer {{token}}
 
 ### Delete a car that does not exist (404)
 DELETE http://127.0.0.1:8080/cars/99
+Authorization: Bearer {{token}}
+
+### Update a car that belongs to a listing (409)
+PUT http://127.0.0.1:8080/cars/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "brand": "BMW",
+  "model": "3 Series",
+  "year": 2016,
+  "price": 17950.0,
+  "mileage": 121000,
+  "doors": 4
+}
+
+### Delete a car that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/cars/3
+Authorization: Bearer {{token}}
 
 ### ---------- SCOOTERS ----------
 
@@ -107,6 +236,7 @@ GET http://127.0.0.1:8080/scooters/abc
 
 ### Create a new scooter, 45 km/h gives a yellow plate (201)
 POST http://127.0.0.1:8080/scooters
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -120,6 +250,7 @@ Content-Type: application/json
 
 ### Create a scooter with an invalid speed (400 with errors)
 POST http://127.0.0.1:8080/scooters
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -133,6 +264,7 @@ Content-Type: application/json
 
 ### Update scooter 1, for example after a price change (200)
 PUT http://127.0.0.1:8080/scooters/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -146,6 +278,7 @@ Content-Type: application/json
 
 ### Update a scooter that does not exist (404)
 PUT http://127.0.0.1:8080/scooters/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -159,9 +292,29 @@ Content-Type: application/json
 
 ### Delete scooter with id 1 (204)
 DELETE http://127.0.0.1:8080/scooters/1
+Authorization: Bearer {{token}}
 
 ### Delete a scooter that does not exist (404)
 DELETE http://127.0.0.1:8080/scooters/99
+Authorization: Bearer {{token}}
+
+### Update a scooter that belongs to a listing (409)
+PUT http://127.0.0.1:8080/scooters/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "brand": "Kymco",
+  "model": "Agility",
+  "year": 2020,
+  "price": 1295.0,
+  "mileage": 6300,
+  "maxSpeedKmh": 25
+}
+
+### Delete a scooter that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/scooters/3
+Authorization: Bearer {{token}}
 
 ### ---------- MOTORCYCLES ----------
 
@@ -191,6 +344,7 @@ GET http://127.0.0.1:8080/motorcycles/abc
 
 ### Create a new motorcycle (201)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -207,6 +361,7 @@ Content-Type: application/json
 
 ### Create a motorcycle with a licence that is too low (400 with errors)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -223,6 +378,7 @@ Content-Type: application/json
 
 ### Create a motorcycle with a licence that is too high (400 with errors)
 POST http://127.0.0.1:8080/motorcycles
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -239,6 +395,7 @@ Content-Type: application/json
 
 ### Update motorcycle 1, for example after a price change (200)
 PUT http://127.0.0.1:8080/motorcycles/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -255,6 +412,7 @@ Content-Type: application/json
 
 ### Update a motorcycle that does not exist (404)
 PUT http://127.0.0.1:8080/motorcycles/99
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -271,9 +429,32 @@ Content-Type: application/json
 
 ### Delete motorcycle with id 1 (204)
 DELETE http://127.0.0.1:8080/motorcycles/1
+Authorization: Bearer {{token}}
 
 ### Delete a motorcycle that does not exist (404)
 DELETE http://127.0.0.1:8080/motorcycles/99
+Authorization: Bearer {{token}}
+
+### Update a motorcycle that belongs to a listing (409)
+PUT http://127.0.0.1:8080/motorcycles/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "brand": "BMW",
+  "model": "R 1250 GS",
+  "year": 2020,
+  "price": 14950.0,
+  "mileage": 33000,
+  "engineCc": 1254,
+  "powerKw": 100,
+  "style": "TOURING",
+  "licenseCategory": "A"
+}
+
+### Delete a motorcycle that belongs to a listing (409)
+DELETE http://127.0.0.1:8080/motorcycles/3
+Authorization: Bearer {{token}}
 
 ### ---------- LICENCE PLATE CHECK (RDW) ----------
 ### These requests go to the real RDW Open Data, so they need internet.
@@ -283,3 +464,470 @@ GET http://127.0.0.1:8080/plates/ab-123-c
 
 ### Check a plate that is not a valid Dutch plate (400 PLATE_INVALID)
 GET http://127.0.0.1:8080/plates/AB-12-C
+
+### ---------- LISTINGS ----------
+
+### All available listings
+GET http://127.0.0.1:8080/listings
+
+### Only scooters between 1000 and 2000 euro
+GET http://127.0.0.1:8080/listings?type=SCOOTER&minPrice=1000&maxPrice=2000
+
+### A filter that is not valid (400 with errors)
+GET http://127.0.0.1:8080/listings?type=BOAT
+
+### One listing: vehicle, seller and district, never the exact location
+GET http://127.0.0.1:8080/listings/5
+
+### A listing that does not exist (404)
+GET http://127.0.0.1:8080/listings/99
+
+### The districts a seller can pick by hand
+GET http://127.0.0.1:8080/districts
+
+### Place a listing by picking a district (201); its id is saved as {{listingId}}
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "districtCode": "WK075800"
+}
+
+> {% client.global.set("listingId", response.body.id); %}
+
+### Place a listing with coordinates: PDOK finds the district (201, or 422 without internet)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "latitude": 51.5901347,
+  "longitude": 4.7791238
+}
+
+### Coordinates in the middle of the sea (422: choose a place yourself)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "latitude": 53.5,
+  "longitude": 3.5
+}
+
+### A sellerId cannot be sent: the seller is who logged in (400)
+POST http://127.0.0.1:8080/listings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 21500.0,
+    "mileage": 40000,
+    "doors": 5
+  },
+  "districtCode": "WK075800",
+  "sellerId": 2
+}
+
+### Change your listing with the version you read, 0 (200)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 0,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 20500.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Change it again with the old version 0 (409 with the current listing)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 0,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 19000.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Daan cannot change the listing of Sanne (403)
+PUT http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{
+  "version": 1,
+  "vehicle": {
+    "type": "CAR",
+    "brand": "Audi",
+    "model": "A4",
+    "year": 2020,
+    "price": 1.0,
+    "mileage": 40000,
+    "doors": 5
+  }
+}
+
+### Daan cannot delete it either (403)
+DELETE http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{daanToken}}
+
+### Your own listings
+GET http://127.0.0.1:8080/me/listings
+Authorization: Bearer {{token}}
+
+### Delete your listing and its vehicle (204)
+DELETE http://127.0.0.1:8080/listings/{{listingId}}
+Authorization: Bearer {{token}}
+
+### The deleted listing is gone (404)
+GET http://127.0.0.1:8080/listings/{{listingId}}
+
+### ---------- RESERVATIONS ----------
+### Listing 1 and 4 belong to Sanne; Daan is the buyer. Run this part on fresh demo data.
+
+### Daan asks to reserve listing 1 (201); its id is saved as {{reservationId}}
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("reservationId", response.body.id); %}
+
+### Asking again while the first request is open (409)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+### You cannot reserve your own listing (403)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{token}}
+
+### The buyer cannot accept (403)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/accept
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Sanne sees the requests for her listings, with the actions she can take
+GET http://127.0.0.1:8080/me/reservations?role=seller
+Authorization: Bearer {{token}}
+
+### Sanne accepts (200): listing 1 is now RESERVED
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/accept
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Daan cancels with the version from before the accept (409: changed in the meantime)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 0 }
+
+### Asking for a reserved listing (409)
+POST http://127.0.0.1:8080/listings/1/reservations
+Authorization: Bearer {{daanToken}}
+
+### A reserved listing cannot be deleted (409)
+DELETE http://127.0.0.1:8080/listings/1
+Authorization: Bearer {{token}}
+
+### Sanne completes the sale (200): listing 1 is now SOLD
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "version": 1 }
+
+### A finished reservation cannot be cancelled (409)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "version": 2 }
+
+### One reservation: only the buyer and the seller can see it
+GET http://127.0.0.1:8080/reservations/{{reservationId}}
+Authorization: Bearer {{daanToken}}
+
+### Daan asks for listing 4 (201)
+POST http://127.0.0.1:8080/listings/4/reservations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("secondReservationId", response.body.id); %}
+
+### Sanne deletes listing 4: it has a reservation, so it is only withdrawn (204)
+DELETE http://127.0.0.1:8080/listings/4
+Authorization: Bearer {{token}}
+
+### Daan's history still shows it, with the request REJECTED and the listing WITHDRAWN
+GET http://127.0.0.1:8080/me/reservations?role=buyer
+Authorization: Bearer {{daanToken}}
+
+### ---------- PHOTOS ----------
+
+### Sanne adds a photo to listing 7 (201). The file is in this repository
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{token}}
+Content-Type: image/png
+
+< ./docs/example-photo.png
+
+> {% client.global.set("photoId", response.body.photos[0]); %}
+
+### Anyone can see the photo of an available listing
+GET http://127.0.0.1:8080/photos/{{photoId}}
+
+### Daan cannot add a photo to a listing of Sanne (403)
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{daanToken}}
+Content-Type: image/png
+
+< ./docs/example-photo.png
+
+### Something that is not a picture is refused (415)
+POST http://127.0.0.1:8080/listings/7/photos
+Authorization: Bearer {{token}}
+Content-Type: image/jpeg
+
+this is not a photo
+
+### Sanne removes the photo (204)
+DELETE http://127.0.0.1:8080/listings/7/photos/{{photoId}}
+Authorization: Bearer {{token}}
+
+### ---------- DISTANCE ----------
+
+### The districts with their centre, to measure from
+GET http://127.0.0.1:8080/districts
+
+### Listings within 10 km of the centre of Breda, nearest first
+GET http://127.0.0.1:8080/listings?latitude=51.5890&longitude=4.7758&maxDistanceKm=10
+
+### Half a point is refused (400)
+GET http://127.0.0.1:8080/listings?latitude=51.5890
+
+### ---------- FAVOURITES ----------
+
+### Daan marks listing 7; doing it twice is fine (204)
+PUT http://127.0.0.1:8080/listings/7/favorite
+Authorization: Bearer {{daanToken}}
+
+### Daan's favourites
+GET http://127.0.0.1:8080/me/favorites
+Authorization: Bearer {{daanToken}}
+
+### Daan removes it again (204)
+DELETE http://127.0.0.1:8080/listings/7/favorite
+Authorization: Bearer {{daanToken}}
+
+### A listing that does not exist (404)
+PUT http://127.0.0.1:8080/listings/999/favorite
+Authorization: Bearer {{daanToken}}
+
+### ---------- SAVED SEARCHES ----------
+
+### Daan keeps a search (201)
+POST http://127.0.0.1:8080/me/searches
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "type": "SCOOTER", "maxPrice": 2000, "maxDistanceKm": 10, "districtCode": "WK075800" }
+
+> {% client.global.set("searchId", response.body.id); %}
+
+### Daan's saved searches
+GET http://127.0.0.1:8080/me/searches
+Authorization: Bearer {{daanToken}}
+
+### Sanne cannot remove it (404)
+DELETE http://127.0.0.1:8080/me/searches/{{searchId}}
+Authorization: Bearer {{token}}
+
+### Daan removes it (204)
+DELETE http://127.0.0.1:8080/me/searches/{{searchId}}
+Authorization: Bearer {{daanToken}}
+
+### ---------- REVIEWS ----------
+
+### Daan reviews the sale of listing 1, completed above (201)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "rating": 5, "text": "Netjes geregeld" }
+
+### A second review of the same sale (409)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "rating": 1, "text": "Toch niet" }
+
+### The seller cannot review (403)
+POST http://127.0.0.1:8080/reservations/{{reservationId}}/review
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "rating": 5, "text": "Zelf gedaan" }
+
+### What buyers said about Sanne; no account needed
+GET http://127.0.0.1:8080/users/1/reviews
+
+### ---------- REPORTS ----------
+
+### Daan reports a listing (204)
+POST http://127.0.0.1:8080/listings/7/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "FRAUD", "details": "Vraagt geld vooraf" }
+
+### Daan reports a user (204)
+POST http://127.0.0.1:8080/users/1/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "SPAM" }
+
+### Sanne cannot report her own listing (403)
+POST http://127.0.0.1:8080/listings/7/reports
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reason": "OTHER" }
+
+### A reason that does not exist (400)
+POST http://127.0.0.1:8080/users/1/reports
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "reason": "BORING" }
+
+### ---------- CHAT ----------
+
+### Daan starts a chat about listing 7 of Sanne; the id is saved as {{chatId}} (201)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{daanToken}}
+
+> {% client.global.set("chatId", response.body.id); %}
+
+### Asking again gives the same conversation (200)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{daanToken}}
+
+### Daan writes a message (201)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/messages
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "text": "Is hij nog te koop?" }
+
+### Sanne sees her conversations
+GET http://127.0.0.1:8080/me/conversations
+Authorization: Bearer {{token}}
+
+### Sanne reads the messages; the app asks again every few seconds with ?after=
+GET http://127.0.0.1:8080/conversations/{{chatId}}/messages?after=0
+Authorization: Bearer {{token}}
+
+### Sanne cannot start a chat about her own listing (403)
+POST http://127.0.0.1:8080/listings/7/conversations
+Authorization: Bearer {{token}}
+
+### An empty message (400)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": " " }
+
+### Without logging in (401)
+GET http://127.0.0.1:8080/conversations/{{chatId}}/messages
+
+### ---------- LIVE LOCATION (inside the chat above) ----------
+
+### Daan starts sharing for at most 30 minutes (204)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.589, "longitude": 4.776 }
+
+### Daan moves; do this within a minute, or the sharing has ended (204, or 409 when it has)
+PUT http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.5893, "longitude": 4.7765 }
+
+### Sanne sees where Daan is
+GET http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{token}}
+
+### Daan stops; the position is removed (204)
+DELETE http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+
+### A new position after stopping does not share again (409)
+PUT http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 51.589, "longitude": 4.776 }
+
+### A place that does not exist (400)
+POST http://127.0.0.1:8080/conversations/{{chatId}}/location
+Authorization: Bearer {{daanToken}}
+Content-Type: application/json
+
+{ "latitude": 91, "longitude": 4 }

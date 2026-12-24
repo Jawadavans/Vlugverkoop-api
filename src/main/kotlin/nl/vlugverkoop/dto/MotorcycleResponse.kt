@@ -1,5 +1,6 @@
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.LicenseCategory
 import nl.vlugverkoop.model.Motorcycle
@@ -9,6 +10,7 @@ import nl.vlugverkoop.model.MotorcycleStyle
  * Motorcycle data as it is sent to the Android app in JSON.
  */
 @Serializable
+@SerialName("MOTORCYCLE")
 data class MotorcycleResponse(
     val id: Int,
     val brand: String,
@@ -22,7 +24,7 @@ data class MotorcycleResponse(
     val licenseCategory: LicenseCategory,
     val listingFee: Double,
     val estimatedValue: Double
-)
+) : VehicleResponse
 
 /** Converts a Motorcycle into a MotorcycleResponse. */
 fun Motorcycle.toResponse(): MotorcycleResponse = MotorcycleResponse(

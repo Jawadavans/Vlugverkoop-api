@@ -1,3 +1,23 @@
+database:
+  # An H2 file, so the data survives a restart. Start once with -P:database.reset=true
+  # to throw everything away and load the demo data again.
+  url: "jdbc:h2:file:./data/vlugverkoop;DB_CLOSE_DELAY=-1"
+  reset: false
+
+photos:
+  # Uploaded pictures; in data/, so never in git
+  directory: "./data/photos"
+
+jwt:
+  # Signs the login tokens. Only from the environment, never written down here: see .env.example
+  secret: "$?JWT_SECRET"
+
+pdok:
+  # PDOK Locatieserver: finds the district of a spot. Free, no key needed.
+  baseUrl: "https://api.pdok.nl/bzk/locatieserver/search/v3_1"
+  # PDOK asks which application is calling: our public repository
+  referer: "https://github.com/Jawadavans/Vlugverkoop-api"
+
 ktor:
   deployment:
     port: 8080
@@ -6,5 +26,4 @@ ktor:
       - nl.vlugverkoop.HttpKt.configureHttp
       - nl.vlugverkoop.SerializationKt.configureSerialization
       - nl.vlugverkoop.StatusPagesKt.configureStatusPages
-      - nl.vlugverkoop.ExposedKt.configureExposed
       - nl.vlugverkoop.RoutingKt.configureRouting

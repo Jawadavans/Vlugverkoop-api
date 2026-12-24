@@ -41,7 +41,8 @@ class ScooterRoutesTest {
 
     @Test
     fun `GET returns and filters scooters, and POST only stores valid ones`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
 
         // GET: all scooters, with their details and the derived plate colour
         val all = client.get("/scooters")
@@ -112,7 +113,8 @@ class ScooterRoutesTest {
 
     @Test
     fun `PUT replaces and DELETE removes a scooter, both giving 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
 
         // PUT on an existing scooter: 200, replaced in place, no extra listing
         val replaced = client.put("/scooters/1") {
@@ -165,7 +167,7 @@ class ScooterRoutesTest {
 
     @Test
     fun `every filter works on its own and combined, and invalid filters give 400`() = testApplication {
-        configure()
+        configureTestApp()
 
         suspend fun ids(query: String) =
             Json.decodeFromString<List<ScooterResponse>>(client.get("/scooters?$query").bodyAsText()).map { it.id }

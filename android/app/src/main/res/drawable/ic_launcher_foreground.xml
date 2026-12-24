@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A white V with a small "speed" line: VlugVerkoop -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,36 L47,36 L56,62 L65,36 L76,36 L61,74 L51,74 Z" />
+    <path
+        android:fillColor="#FFB74D"
+        android:pathData="M24,44 L36,44 L38,49 L26,49 Z M29,55 L40,55 L42,60 L31,60 Z" />
+</vector>

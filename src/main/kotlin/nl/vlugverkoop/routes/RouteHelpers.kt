@@ -9,6 +9,9 @@ import io.ktor.server.request.receive
 /** Error message for an id in the URL that is not a whole number. */
 internal const val INVALID_ID = "id must be a whole number"
 
+/** Placeholder id for a vehicle that is not stored yet: the database chooses the real one. */
+internal const val NEW_ID = 0
+
 /**
  * Reads the JSON from the request body.
  * Returns null when the JSON is broken, a field is missing or the body is not JSON at all,

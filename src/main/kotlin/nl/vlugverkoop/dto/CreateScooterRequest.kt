@@ -1,5 +1,6 @@
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.Scooter
 
@@ -9,6 +10,7 @@ import nl.vlugverkoop.model.Scooter
  * The plate colour is not sent: the scooter derives it from [maxSpeedKmh].
  */
 @Serializable
+@SerialName("SCOOTER")
 data class CreateScooterRequest(
     val brand: String,
     val model: String,
@@ -16,7 +18,7 @@ data class CreateScooterRequest(
     val price: Double,
     val mileage: Int,
     val maxSpeedKmh: Int
-)
+) : CreateVehicleRequest
 
 /**
  * Builds a scooter with the given [id] from this request.

@@ -1,6 +1,7 @@
 package nl.vlugverkoop.routes
 
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -13,6 +14,7 @@ import nl.vlugverkoop.dto.ValidationErrorResponse
 import nl.vlugverkoop.dto.toCar
 import nl.vlugverkoop.dto.toResponse
 import nl.vlugverkoop.repository.CarRepository
+import nl.vlugverkoop.security.AUTH_JWT
 
 private const val INVALID_BODY = "request body must be valid car JSON"
 private const val CAR_NOT_FOUND = "Car not found"
@@ -21,8 +23,10 @@ private const val CAR_NOT_FOUND = "Car not found"
  * All endpoints for cars.
  *
  * Error handling:
+ * - 401 Unauthorized: a POST, PUT or DELETE without logging in.
  * - 404 Not Found: the car does not exist (body is a [ValidationErrorResponse]).
  * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
+ * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
  */
 fun Route.carRoutes(repository: CarRepository) {
     route("/cars") {
@@ -66,70 +70,73 @@ fun Route.carRoutes(repository: CarRepository) {
             call.respond(car.toResponse())
         }
 
-        // POST /cars → places a new listing
-        post {
-            val request = call.receiveOrNull<CreateCarRequest>()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@post
+        // Changing data requires logging in; reading does not
+        authenticate(AUTH_JWT) {
+            // POST /cars → adds a car that has no listing
+            post {
+                val request = call.receiveOrNull<CreateCarRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@post
+                }
+
+                val car = request.toCar(NEW_ID)
+                val errors = car.validate()
+                if (errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@post
+                }
+
+                val stored = repository.add(car)
+                call.respond(HttpStatusCode.Created, stored.toResponse())
             }
 
-            val car = request.toCar(repository.nextId())
-            val errors = car.validate()
-            if (errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@post
+            // PUT /cars/{id} → replaces a car without a listing
+            put("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@put
+                }
+
+                if (repository.getById(id) == null) {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                    return@put
+                }
+
+                val request = call.receiveOrNull<CreateCarRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@put
+                }
+
+                val car = request.toCar(id)
+                val errors = car.validate()
+                if (errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@put
+                }
+
+                if (repository.update(car)) {
+                    call.respond(car.toResponse())
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                }
             }
 
-            repository.add(car)
-            call.respond(HttpStatusCode.Created, car.toResponse())
-        }
+            // DELETE /cars/{id} → removes a car without a listing
+            delete("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@delete
+                }
 
-        // PUT /cars/{id} → replaces an existing listing, for example after a price change
-        put("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@put
-            }
-
-            if (repository.getById(id) == null) {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
-                return@put
-            }
-
-            val request = call.receiveOrNull<CreateCarRequest>()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@put
-            }
-
-            val car = request.toCar(id)
-            val errors = car.validate()
-            if (errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@put
-            }
-
-            if (repository.update(car)) {
-                call.respond(car.toResponse())
-            } else {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
-            }
-        }
-
-        // DELETE /cars/{id} → removes a listing
-        delete("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@delete
-            }
-
-            if (repository.delete(id)) {
-                call.respond(HttpStatusCode.NoContent)
-            } else {
-                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                if (repository.delete(id)) {
+                    call.respond(HttpStatusCode.NoContent)
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                }
             }
         }
     }
