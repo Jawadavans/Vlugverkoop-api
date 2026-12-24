@@ -15,8 +15,6 @@ favourites and searches; review and report; chat between buyer and seller, with 
 | the server | JDK 21 (for example Eclipse Temurin) |
 | the app | Android Studio, a recent version. It brings the Android SDK and an emulator |
 
-Run `git switch feature/vlugverkoop-app` as long as the app is not merged yet.
-
 The first build downloads Gradle and the libraries, so it needs internet and takes a while.
 
 ## 1. Run the server

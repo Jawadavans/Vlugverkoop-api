@@ -9,8 +9,8 @@ Dit document legt in gewone taal uit wat er voor de **auto** in de VlugVerkoop-A
 - Een auto heeft naast de gewone voertuiggegevens een **aantal deuren** (2 tot en met 7).
 - De server controleert de gegevens van een auto met `validate()` voordat hij wordt opgeslagen.
 - Een auto-advertentie kost **€ 9,95** (`listingFee`). De server bepaalt dit bedrag.
-- De app kan auto's **ophalen, zoeken/filteren, plaatsen, wijzigen en verwijderen** via **`/cars`**.
-- Er zijn **7 automatische tests** voor de auto: 4 unittests en 3 integratietesten. Ze slagen allemaal.
+- De app kan auto's **ophalen, zoeken/filteren, plaatsen, wijzigen en verwijderen** via **`/cars`**. Voor plaatsen, wijzigen en verwijderen moet je **ingelogd** zijn.
+- Er zijn **9 automatische tests** voor de auto: 6 unittests en 3 integratietesten. Ze slagen allemaal.
 
 ---
 
@@ -22,22 +22,23 @@ Dezelfde opbouw als bij motoren en scooters:
 |---|---|---|
 | `Car.kt` | Het **invulformulier** | Beschrijft wat een auto is en controleert de regels (`validate()`) |
 | `Validatable.kt` | De **afspraak** | Elk voertuig dat `Validatable` is, heeft een `validate()` |
-| `CarRepository.kt` | Het **magazijn** | Slaat de auto's op en kan erin zoeken |
+| `CarRepository.kt` | Het **magazijn** | Bewaart de auto's in de database en kan erin zoeken |
 | `CarResponse.kt` | De **verpakking** | Welke gegevens naar de app gaan |
 | `CreateCarRequest.kt` | Het **inleverformulier** | Wat de app stuurt bij een nieuwe of gewijzigde advertentie (zonder id) |
 | `ValidationErrorResponse.kt` | Het **afwijsbriefje** | De lijst met fouten als de gegevens niet kloppen |
 | `CarRoutes.kt` | Het **loket** | De adressen onder `/cars` |
-| `Routing.kt` | De **lijst met loketten** | Zet het autoloket open: `carRoutes(CarRepository())` |
+| `Routing.kt` | De **lijst met loketten** | Zet het autoloket open: `carRoutes(carRepository)` |
 
 Zo loopt een nieuwe advertentie door de server:
 
 ```
-App stuurt POST /cars met JSON
+App stuurt POST /cars met JSON en een inlogtoken
+   → geen geldig token? → 401
    → loket (CarRoutes) leest de JSON in als CreateCarRequest
-   → toCar(id) maakt er een Car van met een nieuw nummer
+   → toCar(NEW_ID) maakt er een Car van, nog zonder echt nummer
    → car.validate() controleert de regels
         → fouten?  → 400 met {"errors": [...]}, er wordt niets opgeslagen
-        → goed?    → het magazijn slaat de auto op → 201 met de nieuwe auto
+        → goed?    → de database slaat de auto op en geeft hem een nummer → 201
 ```
 
 ---
@@ -49,6 +50,7 @@ App stuurt POST /cars met JSON
 | Regel | Foutmelding |
 |---|---|
 | Merk en model zijn verplicht | `brand is required` / `model is required` |
+| Merk en model hooguit 50 tekens | `brand and model must be at most 50 characters` |
 | Prijs groter dan 0 | `price must be greater than 0` |
 | Kilometerstand niet negatief | `mileage cannot be negative` |
 | Bouwjaar tussen 1950 en nu | `year must be between 1950 and …` |
@@ -70,6 +72,8 @@ Het huidige jaar wordt opgehaald met `Year.now()`, zodat de code volgend jaar ni
 | `POST /cars` | Nieuwe advertentie plaatsen | 201, of 400 met `{"errors":[...]}` |
 | `PUT /cars/{id}` | Advertentie bijwerken, bijvoorbeeld na een prijswijziging | 200, 400 met `{"errors":[...]}`, of 404 als hij niet bestaat |
 | `DELETE /cars/{id}` | Advertentie verwijderen | 204, of 404 als hij niet bestaat |
+| `POST`, `PUT` of `DELETE` zonder inloggen | Wordt geweigerd | 401 |
+| `PUT` of `DELETE` op een voertuig met een advertentie | Wordt geweigerd; wijzig het via `/listings` | 409 |
 
 **Foutafhandeling, gelijk aan motor en scooter:**
 - **404** betekent: de auto bestaat niet (`{"errors":["Car not found"]}`).
@@ -90,10 +94,10 @@ Het huidige jaar wordt opgehaald met `Year.now()`, zodat de code volgend jaar ni
 }
 ```
 
-De server antwoordt met 201 en vult zelf `id` en `listingFee` in:
+De server antwoordt met 201 en vult zelf `id`, `listingFee` en `estimatedValue` in (de geschatte waarde, hier berekend in 2026; die daalt elk jaar):
 
 ```json
-{ "id": 7, "brand": "Audi", "model": "A3", "year": 2019, "price": 17500.0, "mileage": 60000, "doors": 5, "listingFee": 9.95 }
+{ "id": 7, "brand": "Audi", "model": "A3", "year": 2019, "price": 17500.0, "mileage": 60000, "doors": 5, "listingFee": 9.95, "estimatedValue": 6930.0 }
 ```
 
 Met `"price": -1.0` en `"doors": 9` krijg je:
@@ -133,7 +137,7 @@ Twee Volkswagens, zodat zoeken op merk meer dan één resultaat geeft.
 
 ## De tests
 
-**`src/test/kotlin/CarTest.kt`** – unittests (4). Ze testen alleen de klasse `Car`, zonder server:
+**`src/test/kotlin/CarTest.kt`** – unittests (6). Ze testen alleen de klasse `Car`, zonder server:
 
 | # | Test | Wat wordt gecontroleerd |
 |---|---|---|
@@ -141,6 +145,8 @@ Twee Volkswagens, zodat zoeken op merk meer dan één resultaat geeft.
 | 2 | `car with a price of zero is rejected` | Prijs 0 geeft `price must be greater than 0`. |
 | 3 | `car with too few or too many doors is rejected` | 1 en 8 deuren geven allebei `doors must be between 2 and 7`. |
 | 4 | `brand, model, mileage, year and doors rules hold at their limits` | Lege merk- en modelnaam, negatieve km-stand en de grenzen van bouwjaar en deuren. |
+| 5 | `estimated value goes down with age, mileage and few doors` | De geschatte waarde daalt door leeftijd, kilometers en weinig deuren. |
+| 6 | `estimated value of a very expensive car is not cut off` | Ook bij een auto van 30 miljoen euro klopt de geschatte waarde. |
 
 **`src/test/kotlin/CarRoutesTest.kt`** – integratietesten (3), via de echte API. Samen dekken ze alle vier de CRUD-soorten:
 
@@ -162,8 +168,8 @@ In IntelliJ: rechtsklik op `src/test/kotlin` → **Run 'Tests in ...'**.
 
 ## Zelf proberen
 
-1. Start de server (groene ▶ bij `EngineMain`).
-2. Open `requests.http`.
+1. Zet het geheim `JWT_SECRET` (zie de [README](README.md#1-run-the-server)) en start de server (groene ▶ naast `main` in `main.kt`).
+2. Open `requests.http` en voer eerst een inlogverzoek uit.
 3. Klik op de groene ▶ naast een auto-verzoek, bijvoorbeeld *"Create a car with wrong data (400 with errors)"*.
 4. Onderaan zie je het antwoord van de server.
 
@@ -183,6 +189,9 @@ Gebruik `http://127.0.0.1:8080` in plaats van `localhost`.
 ## Nog te doen / overleggen met het team
 
 - **Advertentiekosten (`listingFee`).** Betalingen vallen volgens het plan buiten de scope, en het brandbook belooft "geen verborgen kosten". Bespreek of deze kosten eruit moeten.
-- **Opslag.** Auto's staan nu in het geheugen. Na een herstart zijn nieuwe advertenties weg.
-- **Eén adres voor alle voertuigen.** Volgens het plan van aanpak wordt het uiteindelijk `GET /vehicles?type=CAR`.
-- **Dezelfde nummers.** Auto 1, motor 1 en scooter 1 hebben hetzelfde nummer. Met een echte database moet elk voertuig een eigen nummer krijgen.
+
+**Inmiddels klaar:**
+
+- **Opslag.** Auto's staan in een H2-database en blijven bewaard na een herstart.
+- **Eén adres voor alle voertuigen.** Dat is `GET /listings?type=CAR` geworden. `/cars` bestaat ook nog.
+- **Eigen nummers.** Auto 1, motor 1 en scooter 1 bestaan nog naast elkaar, maar elke **advertentie** heeft een uniek nummer.
