@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,7 +69,9 @@ fun ListingDetailScreen(
     onOpenSeller: (Int) -> Unit = {},
     onReport: () -> Unit = {},
     onChat: () -> Unit = {},
-    onRetryPrice: () -> Unit = {}
+    onRetryPrice: () -> Unit = {},
+    isGuest: Boolean = false,
+    onLogin: () -> Unit = {}
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val listing = (state.listing as? Loadable.Loaded)?.value
@@ -106,7 +109,13 @@ fun ListingDetailScreen(
     ) { modifier ->
         LoadableContent(state.listing, onRetry, modifier) {
             val price = @Composable { PriceIndicationCard(state.price, onRetryPrice) }
-            Details(it, state.isOwn, state.busy, onReserve, onChat, onOpenSeller, onReport, price) {
+            val actions = @Composable {
+                when {
+                    isGuest -> GuestActions(onLogin)
+                    !state.isOwn -> BuyerActions(it.status, state.busy, onReserve, onChat, onReport)
+                }
+            }
+            Details(it, state.isOwn, onOpenSeller, price, actions) {
                 Photos(it.photos, canChange, state.busy, onDelete = { id -> photoToDelete = id })
                 if (canChange) {
                     PhotoButtons(
@@ -159,12 +168,9 @@ fun ListingDetailScreen(
 private fun Details(
     listing: Listing,
     isOwn: Boolean,
-    busy: Boolean,
-    onReserve: () -> Unit,
-    onChat: () -> Unit,
     onOpenSeller: (Int) -> Unit,
-    onReport: () -> Unit,
     priceIndication: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
     photos: @Composable () -> Unit
 ) {
     val locale = currentLocale()
@@ -222,17 +228,36 @@ private fun Details(
             )
         }
 
-        if (!isOwn && listing.status == ListingStatus.AVAILABLE) {
-            BusyButton(stringResource(R.string.action_reserve), busy, onReserve)
-            Text(stringResource(R.string.reserve_hint), style = MaterialTheme.typography.bodySmall)
-        }
-        if (!isOwn) {
-            OutlinedButton(onClick = onChat, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_chat))
-            }
-            TextButton(onClick = onReport) { Text(stringResource(R.string.action_report_listing)) }
-        }
+        actions()
     }
+}
+
+/** A guest can see everything here, but has to log in to do something with it. */
+@Composable
+private fun GuestActions(onLogin: () -> Unit) {
+    Text(stringResource(R.string.guest_hint), style = MaterialTheme.typography.bodyMedium)
+    Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.action_log_in))
+    }
+}
+
+/** What you can do with the listing of someone else. */
+@Composable
+private fun BuyerActions(
+    status: ListingStatus,
+    busy: Boolean,
+    onReserve: () -> Unit,
+    onChat: () -> Unit,
+    onReport: () -> Unit
+) {
+    if (status == ListingStatus.AVAILABLE) {
+        BusyButton(stringResource(R.string.action_reserve), busy, onReserve)
+        Text(stringResource(R.string.reserve_hint), style = MaterialTheme.typography.bodySmall)
+    }
+    OutlinedButton(onClick = onChat, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.action_chat))
+    }
+    TextButton(onClick = onReport) { Text(stringResource(R.string.action_report_listing)) }
 }
 
 /** A name on the left and its value on the right. */

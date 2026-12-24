@@ -37,13 +37,14 @@ data class ListingDetailUiState(
     val favorite: Boolean? = null
 )
 
+/** @param userId who is logged in; null for a guest, who has no listings and no favourites. */
 class ListingDetailViewModel(
     private val listings: ListingRepository,
     private val reservations: ReservationRepository,
     private val favorites: FavoriteRepository,
     private val chats: ChatRepository,
     private val listingId: Int,
-    private val userId: Int
+    private val userId: Int?
 ) : ViewModel() {
     private val _state = MutableStateFlow(ListingDetailUiState())
     val state = _state.asStateFlow()
@@ -157,7 +158,7 @@ class ListingDetailViewModel(
         try {
             val listing = listings.get(listingId)
             _state.update { it.copy(listing = Loadable.Loaded(listing), isOwn = listing.seller.id == userId) }
-            if (listing.seller.id != userId) loadFavorite()
+            if (userId != null && listing.seller.id != userId) loadFavorite()
             loadPrice(listing)
         } catch (e: ApiException) {
             _state.update { it.copy(listing = Loadable.Failed(e.messageRes())) }

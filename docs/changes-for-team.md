@@ -181,3 +181,13 @@ kentekencheck ook.
 Bij een auto staan **Geschatte waarde** en **Indicatieprijs** onder elkaar, en die kunnen ver uit
 elkaar liggen (de BMW in de demodata: € 3.000 en € 8.550). Het zijn twee verschillende berekeningen:
 afschrijving van dit voertuig, en een vergelijking met vergelijkbare voertuigen.
+
+## Bekijken zonder inloggen
+
+- **Was:** de app begon met het inlogscherm. Zonder account zag je niets.
+- **Nu:** de app begint met de lijst. Een bezoeker ziet alles, maar plaatsen, reserveren, chatten, bewaren
+  en melden kan pas na het inloggen. Uitloggen brengt je terug bij de lijst.
+- **Waarom:** kopers willen eerst kijken en dan pas een account maken. De server stond dit al toe; aan
+  de servercode is niets veranderd.
+- **Voor Abram:** `AuthNavigation` is geen eigen scherm meer. De inlogschermen staan nu in
+  `authEntries`, en `MainNavigation` krijgt `session = null` voor een bezoeker.

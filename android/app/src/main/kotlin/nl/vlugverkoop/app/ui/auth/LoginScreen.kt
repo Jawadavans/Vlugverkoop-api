@@ -28,9 +28,10 @@ fun LoginScreen(
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
     onLogin: () -> Unit,
-    onRegister: () -> Unit
+    onRegister: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
-    ScreenScaffold(title = stringResource(R.string.login_title)) { modifier ->
+    ScreenScaffold(title = stringResource(R.string.login_title), onBack = onBack) { modifier ->
         Column(
             modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

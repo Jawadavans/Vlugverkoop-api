@@ -46,7 +46,7 @@ class FavoriteAndSearchTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private fun detail(favorites: FavoriteRepository, userId: Int): ListingDetailViewModel {
+    private fun detail(favorites: FavoriteRepository, userId: Int?): ListingDetailViewModel {
         val repository = object : FakeListingRepository() {
             // The seller of this listing has id 7
             override suspend fun get(id: Int) = listing()
@@ -67,6 +67,27 @@ class FavoriteAndSearchTest {
         viewModel.toggleFavorite()
         assertTrue(favorites.ids.isEmpty())
         assertEquals(false, viewModel.state.value.favorite)
+    }
+
+    @Test
+    fun `a guest sees the listing, without a heart and without asking for favourites`() {
+        var asked = false
+        val favorites = object : FavoriteRepository {
+            override suspend fun all(): List<Listing> {
+                asked = true
+                return emptyList()
+            }
+
+            override suspend fun add(listingId: Int) = Unit
+            override suspend fun remove(listingId: Int) = Unit
+        }
+
+        val state = detail(favorites, userId = null).state.value
+
+        assertEquals(Loadable.Loaded(listing()), state.listing)
+        assertEquals(false, state.isOwn)
+        assertEquals(null, state.favorite)
+        assertEquals(false, asked)
     }
 
     @Test

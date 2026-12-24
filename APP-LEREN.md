@@ -5,8 +5,10 @@ verwijderen.
 
 ## Wat het doet
 
-- Zonder inloggen zie je alleen "Inloggen" en "Account maken".
-- Daarna drie tabbladen: Zoeken, Mijn advertenties en Profiel.
+- Zonder inloggen ben je **bezoeker**: je ziet alle advertenties, de kaart, de prijsindicatie en de
+  beoordelingen. Plaatsen, reserveren, chatten, bewaren en melden kan pas na het inloggen.
+- Een bezoeker heeft twee tabbladen: Zoeken en Inloggen. Na het inloggen zijn dat er vijf: Zoeken,
+  Verkopen, Reserveren, Berichten en Profiel.
 - Elk scherm met gegevens van de server toont laden, een fout met "Opnieuw proberen", of leeg.
 - Alles staat in het Nederlands en in het Engels, naar de taal van de telefoon.
 
@@ -23,7 +25,7 @@ Alles staat onder `android/app/src/main/kotlin/nl/vlugverkoop/app/`.
 | `ui/…/…Screen.kt` | Tekent alleen. Krijgt de state en lambda's |
 | `ui/form/ListingForm.kt` | De regels van het formulier, gewone Kotlin zonder Android |
 | `ui/navigation/` | Navigation 3: elk scherm is een sleutel op een stapel |
-| `ui/AppRoot.kt` | Ingelogd of niet bepaalt wat je ziet |
+| `ui/AppRoot.kt` | Geeft de sessie door aan `MainNavigation`. Geen sessie (`null`) betekent bezoeker |
 | `VlugVerkoopApp.kt` | Maakt de objecten één keer (`AppContainer`) |
 
 ## De lagen (MVVM)
@@ -41,8 +43,18 @@ Een scherm weet niets van HTTP. Een ViewModel weet niets van Compose. Daardoor k
 2. Het token wordt versleuteld (AES/GCM) en in DataStore gezet. De sleutel blijft in de Keystore.
 3. Dat bestand staat niet in back-ups (`res/xml/data_extraction_rules.xml`, `allowBackup="false"`).
 4. `AppRoot` kijkt naar de sessie. Verandert die, dan verandert het scherm vanzelf.
-5. Antwoordt de server 401 op een verzoek mét token, dan wist `ApiClient` de sessie. Daardoor kom je
-   vanzelf op het inlogscherm.
+5. Antwoordt de server 401 op een verzoek mét token, dan wist `ApiClient` de sessie. Daardoor ben je
+   vanzelf weer bezoeker.
+
+## Bekijken zonder inloggen
+
+- `MainNavigation(container, session)` krijgt `session = null` voor een bezoeker. Dat kiest de tabbladen
+  en `isGuest` voor de schermen.
+- Bij een advertentie ziet een bezoeker `GuestActions` (uitleg en een knop **Inloggen**). Een koper
+  ziet op die plek `BuyerActions` (reserveren, chatten, melden).
+- De app verbergt alleen knoppen. De echte beveiliging zit op de server: die geeft 401 als je zonder
+  token iets wilt plaatsen.
+- Na het inloggen begin je weer bij de lijst.
 
 ## Android 17: toegang tot het lokale netwerk
 
@@ -102,8 +114,8 @@ cd android
    testen. Het scherm toont de state, de ViewModel maakt die.
 2. De activiteit wordt opnieuw gemaakt, maar de ViewModel blijft bestaan. De ingevulde velden staan in
    de ViewModel, dus ze blijven staan. De schermstapel wordt met `rememberNavBackStack` bewaard.
-3. Het inlogscherm. `ApiClient.send` ziet 401 op een verzoek met token en roept `session.clear()` aan.
-   `AppRoot` volgt de sessie en toont dan `AuthNavigation`.
+3. De lijst, als bezoeker. `ApiClient.send` ziet 401 op een verzoek met token en roept `session.clear()` aan.
+   `AppRoot` volgt de sessie en geeft dan `null` door aan `MainNavigation`.
 4. Anders kan een traag, oud antwoord het nieuwe overschrijven. `ListingsViewModel.refresh` annuleert
    de vorige `Job`. Er is een test voor (`ViewModelTest`).
 5. Voor de tests: die geven een nep-repository die antwoordt wat de test nodig heeft, ook fouten zoals

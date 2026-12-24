@@ -3,6 +3,8 @@
 A marketplace for cars, motorcycles and scooters. This repository holds the Ktor backend and, in
 the folder `android/`, the Android app.
 
+Without an account you can look at everything; to place, reserve or chat you log in.
+
 The app can: register and log in; search and filter listings, also by distance; place a listing with
 photos; reserve, accept and complete a sale; show a map with the district of a vehicle; save
 favourites and searches; review and report; chat between buyer and seller, with live location.

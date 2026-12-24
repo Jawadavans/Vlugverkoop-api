@@ -20,7 +20,7 @@ Younes: lees van tevoren ook dat deel, want je kunt er vragen over krijgen
 1. Start de server met verse demodata (zie de README voor `JWT_SECRET`):
    `./gradlew run --args="-P:database.reset=true"`
 2. Start de emulator en zet de app erop: `cd android && ./gradlew installDebug`.
-3. Open de app, kies **Toestaan** bij de vraag over het lokale netwerk, en log in als
+3. Open de app, kies **Toestaan** bij de vraag over het lokale netwerk, tik op **Inloggen** en log in als
    `daan@example.com` / `demo-password`. Stond er al iemand ingelogd, log dan eerst uit.
 4. Open in IntelliJ `demo-seller.http` en voer verzoek 1 uit (Sanne logt in).
 5. Draai de UI-tests één keer: `cd android && ./gradlew connectedDebugAndroidTest`. Dat haalt de app van
