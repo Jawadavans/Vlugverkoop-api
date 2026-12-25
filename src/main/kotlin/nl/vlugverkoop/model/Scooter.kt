@@ -54,9 +54,6 @@ class Scooter(
         if (price <= 0) {
             errors.add("price must be greater than 0")
         }
-        if (price > MAX_PRICE) {
-            errors.add("price must not be higher than $MAX_PRICE")
-        }
         if (mileage < 0) {
             errors.add("mileage cannot be negative")
         }
@@ -69,7 +66,6 @@ class Scooter(
     companion object {
         private const val LISTING_FEE = 2.95
         private const val MIN_YEAR = 1950
-        private const val MAX_PRICE = 25_000.0
         private const val FAST_SPEED_KMH = 45
     }
 }

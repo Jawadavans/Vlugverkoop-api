@@ -191,3 +191,10 @@ afschrijving van dit voertuig, en een vergelijking met vergelijkbare voertuigen.
   de servercode is niets veranderd.
 - **Voor Abram:** `AuthNavigation` is geen eigen scherm meer. De inlogschermen staan nu in
   `authEntries`, en `MainNavigation` krijgt `session = null` voor een bezoeker.
+
+## Scooters hebben geen maximale prijs meer
+
+- **Was:** een scooter mocht hooguit € 25.000 kosten. Auto's en motoren hadden geen maximum.
+- **Nu:** voor alle drie geldt alleen: de prijs moet hoger zijn dan 0. Dit staat in `Scooter.kt` op de server
+  en in `ListingForm.kt` in de app.
+- **Waarom:** zo volgen de drie voertuigen dezelfde regel.

@@ -103,7 +103,6 @@
     <string name="validation_name_field">Verplicht, maximaal 50 tekens.</string>
     <string name="validation_year">Een jaar van 1950 tot en met dit jaar.</string>
     <string name="validation_price">Vul een prijs boven 0 in.</string>
-    <string name="validation_scooter_price">Een scooter kost maximaal 25000.</string>
     <string name="validation_mileage">Vul 0 of meer in.</string>
     <string name="validation_doors">2 tot 7 deuren.</string>
     <string name="validation_engine">50 tot 2500 cc.</string>

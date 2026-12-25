@@ -176,7 +176,7 @@ Zo ziet het antwoord van `/scooters` eruit (eerste scooter, in 2026; `estimatedV
 | 1 | `25 kmh gives a blue plate and 45 kmh gives a yellow plate` | De kentekenkleur hoort bij de snelheid. |
 | 2 | `a speed class other than 25 or 45 cannot be built at all` | 80 km/u geeft `maxSpeedKmh must be one of [25, 45], was 80`. |
 | 3 | `a negative price and a negative mileage are both reported` | Beide fouten komen tegelijk terug. |
-| 4 | `brand, model, mileage, year and price rules hold at their limits` | Lege merk- en modelnaam, negatieve km-stand en de grenzen van bouwjaar en maximumprijs. |
+| 4 | `brand, model, mileage, year and price rules hold at their limits` | Lege merk- en modelnaam, negatieve km-stand en de grenzen van bouwjaar en prijs. |
 | 5 | `estimated value is lower for 25 kmh scooters` | Een scooter van 25 km/u is volgens de schatting minder waard. |
 
 **`src/test/kotlin/ScooterRoutesTest.kt`** – integratietests (3), via de echte API. Samen dekken ze alle vier de CRUD-soorten:
