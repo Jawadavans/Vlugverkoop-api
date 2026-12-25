@@ -23,7 +23,6 @@ enum class Field { BRAND, MODEL, YEAR, PRICE, MILEAGE, DOORS, ENGINE_CC, POWER_K
 
 private const val MIN_YEAR = 1950
 private const val MAX_NAME = 50
-private const val MAX_SCOOTER_PRICE = 25_000.0
 
 /** What is typed in the form. Numbers stay text until they are checked. Plain Kotlin, so easy to test. */
 data class ListingForm(
@@ -65,9 +64,6 @@ data class ListingForm(
         check(Field.YEAR, year.toIntOrNull() in MIN_YEAR..currentYear, R.string.validation_year)
         val amount = parseDecimal(price)
         check(Field.PRICE, amount != null && amount > 0, R.string.validation_price)
-        if (type == VehicleType.SCOOTER && amount != null) {
-            check(Field.PRICE, amount > 0 && amount <= MAX_SCOOTER_PRICE, R.string.validation_scooter_price)
-        }
         check(Field.MILEAGE, (mileage.toIntOrNull() ?: -1) >= 0, R.string.validation_mileage)
         if (type == VehicleType.CAR) {
             check(Field.DOORS, doors.toIntOrNull() in 2..7, R.string.validation_doors)

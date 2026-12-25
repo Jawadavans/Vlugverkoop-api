@@ -43,9 +43,9 @@ class ListingFormTest {
 
     @Test
     fun `the limits are those of the server`() {
-        val scooter = motorcycle.copy(type = VehicleType.SCOOTER, price = "25000")
+        val scooter = motorcycle.copy(type = VehicleType.SCOOTER, price = "30000")
         assertTrue(scooter.errors(2026, true).isEmpty())
-        assertEquals(setOf(Field.PRICE), scooter.copy(price = "25000,01").errors(2026, true).keys)
+        assertEquals(setOf(Field.PRICE), scooter.copy(price = "0").errors(2026, true).keys)
         assertEquals(setOf(Field.YEAR), motorcycle.copy(year = "2027").errors(2026, true).keys)
         assertEquals(setOf(Field.ENGINE_CC), motorcycle.copy(engineCc = "49").errors(2026, true).keys)
         assertEquals(setOf(Field.BRAND), motorcycle.copy(brand = "x".repeat(51)).errors(2026, true).keys)

@@ -64,12 +64,12 @@ class ScooterTest {
         assertEquals(listOf("mileage cannot be negative"), scooter(mileage = -1).validate())
         assertEquals(yearError, scooter(year = 1949).validate())
         assertEquals(yearError, scooter(year = currentYear + 1).validate())
-        assertEquals(listOf("price must not be higher than 25000.0"), scooter(price = 25_000.01).validate())
+        assertEquals(listOf("price must be greater than 0"), scooter(price = 0.0).validate())
 
         assertTrue(scooter(mileage = 0).validate().isEmpty())
         assertTrue(scooter(year = 1950).validate().isEmpty())
         assertTrue(scooter(year = currentYear).validate().isEmpty())
-        assertTrue(scooter(price = 25_000.0).validate().isEmpty())
+        assertTrue(scooter(price = 30_000.0).validate().isEmpty())
     }
 
     @Test

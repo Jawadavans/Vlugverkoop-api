@@ -104,7 +104,6 @@
     <string name="validation_name_field">Required, at most 50 characters.</string>
     <string name="validation_year">A year from 1950 up to this year.</string>
     <string name="validation_price">Enter a price above 0.</string>
-    <string name="validation_scooter_price">A scooter costs at most 25000.</string>
     <string name="validation_mileage">Enter 0 or more.</string>
     <string name="validation_doors">2 to 7 doors.</string>
     <string name="validation_engine">50 to 2500 cc.</string>
