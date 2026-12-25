@@ -22,11 +22,15 @@ import nl.vlugverkoop.app.ui.common.Loadable
 import nl.vlugverkoop.app.ui.common.LoadableContent
 import nl.vlugverkoop.app.ui.common.ScreenScaffold
 
-/** What buyers said about one seller. */
+/**
+ * What buyers said about one seller.
+ *
+ * @param canReport false for yourself, and for a guest.
+ */
 @Composable
 fun SellerScreen(
     state: Loadable<SellerReviews>,
-    isYou: Boolean,
+    canReport: Boolean,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onReport: () -> Unit
@@ -51,7 +55,7 @@ fun SellerScreen(
                         Box(Modifier.padding(16.dp)) { WrittenReview(review) }
                     }
                 }
-                if (!isYou) {
+                if (canReport) {
                     item {
                         TextButton(onClick = onReport) { Text(stringResource(R.string.action_report_user)) }
                     }

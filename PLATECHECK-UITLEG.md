@@ -1,7 +1,7 @@
 # Kentekencheck – uitleg van wat we hebben gebouwd
 
 Dit document legt uit wat de **kentekencheck** in de VlugVerkoop-API doet, hoe hij werkt en welke Kotlin erin zit.
-De check is de basis voor de latere Android-app: de app stuurt een kenteken, de server zoekt het op bij de RDW en stuurt de gegevens terug, inclusief een vooraf ingevuld formulier "Advertentie plaatsen".
+De Android-app gebruikt de check bij een nieuwe advertentie: de app stuurt een kenteken, de server zoekt het op bij de RDW en stuurt de gegevens terug, inclusief een vooraf ingevuld formulier "Advertentie plaatsen".
 
 ---
 
@@ -16,9 +16,9 @@ De check is de basis voor de latere Android-app: de app stuurt een kenteken, de 
 - Bij een motor: het **rijbewijs** (A1 ≤ 125 cc en ≤ 11 kW, A2 ≤ 35 kW, anders A) en of hij **gesmoord** kan worden voor A2 (tot en met 70 kW).
 - Er zijn **11 nieuwe tests** (8 unittests, 3 integratietests). Ze gebruiken een nep-RDW en hebben dus geen internet nodig.
 
-> **Let op:** tijdens het bouwen (21-11-2026) was opendata.rdw.nl onbereikbaar door een storing bij de RDW.
-> De veldnamen komen uit het gegenereerde RDW-schema; de waarden `Motorfiets` en `Bromfiets` en het datumformaat
-> (`jjjjmmdd`) moeten nog één keer live gecontroleerd worden zodra de RDW weer werkt.
+> **Live gecontroleerd op 24-12-2026** met echte kentekens bij de RDW: `Personenauto`, `Motorfiets` en `Bromfiets`
+> worden herkend, het datumformaat is `jjjjmmdd` en een `Bedrijfsauto` geeft 422.
+> Tijdens het bouwen (21-11-2026) kon dat nog niet, omdat opendata.rdw.nl toen een storing had.
 
 ---
 
@@ -99,7 +99,7 @@ Houdt de RDW-gegevens bij elkaar die we gebruiken, al omgezet naar Kotlin-types.
 ### `rdw/RdwClient.kt`: praten met de RDW 🟡
 Vraagt eerst de voertuiggegevens op, daarna het vermogen, en maakt er een `RdwVehicle` van.
 - **`suspend fun`** 🟡: de functie kan wachten op internet zonder de server te blokkeren. Je schrijft het gewoon van boven naar beneden, zoals gewone code.
-- **Eigen exception** (`RdwUnavailableException`) met **`try`/`catch`** 🟢: alles wat misgaat wordt één duidelijke fout. Er zijn twee soorten fouten bij het verbinden: `IOException` (geen verbinding, timeout) en `UnresolvedAddressException` (het adres bestaat niet, zoals nu tijdens de RDW-storing).
+- **Eigen exception** (`RdwUnavailableException`) met **`try`/`catch`** 🟢: alles wat misgaat wordt één duidelijke fout. Er zijn twee soorten fouten bij het verbinden: `IOException` (geen verbinding, timeout) en `UnresolvedAddressException` (het adres is niet te vinden, bijvoorbeeld zonder internet).
 - **`is` en `!is`** 🟢: controleren of de JSON echt een lijst is.
 - **Private hulpfuncties** (`readText`, `readDecimal`, `readWholeNumber`) 🟢: lezen een veld, of het nu als tekst (`"1598"`) of als getal (`1598`) binnenkomt.
 - **`mapNotNull` en `maxOrNull`** 🟡: bij een hybride (meerdere brandstofregels) het hoogste vermogen pakken.
@@ -151,7 +151,7 @@ Twee requests om de kentekencheck met de hand uit te proberen.
 - Het vooraf ingevulde formulier per type, en dat alleen het juiste formulier gevuld is. Concept: **`copy()`** van een data class om één waarde te veranderen.
 
 ### `PlateRoutesTest.kt`: integratietests 🟡
-Deze tests nemen de plaats in van de UI-tests: ze testen wat de app straks te zien krijgt.
+Deze tests nemen de plaats in van de UI-tests: ze testen wat de app te zien krijgt.
 - **Gevonden:** auto, motor en scooter, met het juiste formulier.
 - **Niet gevonden** (404), **ongeldig** (400, en de RDW wordt dan niet eens gevraagd) en **geen auto/motor/scooter** (422).
 - **RDW niet bereikbaar** (503): geen internet, een foutstatus of HTML in plaats van JSON.

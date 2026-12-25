@@ -62,7 +62,8 @@ fun ListingsScreen(
     onSelectDistrict: (name: String, city: String) -> Unit = { _, _ -> },
     onMessageShown: () -> Unit = {},
     onSaveSearch: () -> Unit = {},
-    onShowList: () -> Unit = {}
+    onShowList: () -> Unit = {},
+    isGuest: Boolean = false
 ) {
     // Back on the map goes to the list instead of leaving the app
     BackHandler(enabled = state.showMap, onBack = onShowList)
@@ -84,7 +85,7 @@ fun ListingsScreen(
             // The map needs the room, so there the filters stay as they are and are hidden
             if (!state.showMap) {
                 Filters(state, onSearch, onType, onMinPrice, onMaxPrice, onApply)
-                DistanceFilter(state, distance, onSaveSearch)
+                DistanceFilter(state, distance, isGuest, onSaveSearch)
             }
             if (state.offline) OfflineNotice(onApply)
             LoadableContent(state.listings, onRetry = onApply) { listings ->
@@ -156,7 +157,12 @@ private fun OfflineNotice(onRetry: () -> Unit) {
 
 /** Sorting and filtering on distance, from where you are or from a district you pick. */
 @Composable
-private fun DistanceFilter(state: ListingsUiState, actions: DistanceActions, onSaveSearch: () -> Unit) {
+private fun DistanceFilter(
+    state: ListingsUiState,
+    actions: DistanceActions,
+    isGuest: Boolean,
+    onSaveSearch: () -> Unit
+) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             FilterChip(
@@ -164,7 +170,10 @@ private fun DistanceFilter(state: ListingsUiState, actions: DistanceActions, onS
                 onClick = actions.onToggle,
                 label = { Text(stringResource(R.string.filter_distance)) }
             )
-            TextButton(onClick = onSaveSearch) { Text(stringResource(R.string.action_save_search)) }
+            // Saved searches belong to an account
+            if (!isGuest) {
+                TextButton(onClick = onSaveSearch) { Text(stringResource(R.string.action_save_search)) }
+            }
         }
         if (!state.showDistance) return@Column
 

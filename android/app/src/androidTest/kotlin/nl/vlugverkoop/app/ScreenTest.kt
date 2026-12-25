@@ -1,5 +1,8 @@
 package nl.vlugverkoop.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -62,10 +65,11 @@ class ScreenTest {
 
     @Test
     fun loginPassesOnWhatIsTypedAndTheClick() {
-        var email = ""
+        // Kept as state, like the ViewModel does: a field that stays empty would throw the text away
+        var email by mutableStateOf("")
         var logins = 0
         compose.setContent {
-            LoginScreen(LoginUiState(), { email = it }, {}, onLogin = { logins++ }, onRegister = {})
+            LoginScreen(LoginUiState(email = email), { email = it }, {}, onLogin = { logins++ }, onRegister = {})
         }
 
         compose.onNodeWithText(text(R.string.field_email)).performTextInput("sam@example.com")

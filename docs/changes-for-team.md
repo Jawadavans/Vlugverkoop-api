@@ -98,16 +98,11 @@ Dit is vooral nieuwe code (zie [reservations.md](reservations.md)). Aan gedeelde
 - `connectDatabase` zet het isolatieniveau vast op READ COMMITTED.
 - Jullie voertuigroutes en de prijsindicatie zijn niet veranderd.
 
-## Documenten die niet meer kloppen
+## Documenten die zijn bijgewerkt
 
-Deze heb ik niet aangepast, ze horen bij jullie onderdelen:
-
-| Document | Wat niet meer klopt |
-|----------|---------------------|
-| `CAR-LEERDOCUMENT.md` | `toCar(nextId)`; opslag in het geheugen; POST/PUT/DELETE zonder inloggen |
-| `CAR-UITLEG.md` | "Auto's staan nu in het geheugen"; inloggen ontbreekt |
-| `MOTORCYCLE-UITLEG.md` | "Motoren staan nu in het geheugen"; inloggen ontbreekt |
-| `PRIJSINDICATIE-UITLEG.md` | De server starten kan niet meer zonder `JWT_SECRET`; `POST /motorcycles` vraagt om inloggen |
+Op 24 december 2026 zijn deze documenten gelijkgemaakt aan de huidige code (database, inloggen, `JWT_SECRET`):
+`CAR-LEERDOCUMENT.md`, `CAR-UITLEG.md`, `MOTORCYCLE-UITLEG.md`, `PRIJSINDICATIE-UITLEG.md` en
+`PLATECHECK-UITLEG.md`.
 
 ## Vragen die een docent kan stellen
 
@@ -176,10 +171,8 @@ kentekencheck ook.
 
 - **Jawad:** de app toont je prijsindicatie bij elke advertentie en direct na het plaatsen. Let op:
   in je routes is `{id}` het nummer van het **voertuig** (`/scooters/5`), niet van de advertentie.
-  In `PRIJSINDICATIE-UITLEG.md` staat bij `vehicleId` nog "het id van de advertentie"; dat heb ik niet
-  aangepast, want het is jouw document.
 - **Younes:** bij een nieuwe advertentie zit nu een veld voor het kenteken. Op 23 december gaf de
-  echte RDW antwoord (in je document staat dat hij tijdens het bouwen niet bereikbaar was).
+  echte RDW antwoord (tijdens het bouwen was hij niet bereikbaar).
 - **Voor allebei:** lees [PRIJS-KENTEKEN-APP-LEREN.md](../PRIJS-KENTEKEN-APP-LEREN.md), want je kunt
   vragen krijgen over de schermen bij je functie. Jullie onderdeel van de demo staat in
   [demo-script.md](demo-script.md).
@@ -188,3 +181,13 @@ kentekencheck ook.
 Bij een auto staan **Geschatte waarde** en **Indicatieprijs** onder elkaar, en die kunnen ver uit
 elkaar liggen (de BMW in de demodata: € 3.000 en € 8.550). Het zijn twee verschillende berekeningen:
 afschrijving van dit voertuig, en een vergelijking met vergelijkbare voertuigen.
+
+## Bekijken zonder inloggen
+
+- **Was:** de app begon met het inlogscherm. Zonder account zag je niets.
+- **Nu:** de app begint met de lijst. Een bezoeker ziet alles, maar plaatsen, reserveren, chatten, bewaren
+  en melden kan pas na het inloggen. Uitloggen brengt je terug bij de lijst.
+- **Waarom:** kopers willen eerst kijken en dan pas een account maken. De server stond dit al toe; aan
+  de servercode is niets veranderd.
+- **Voor Abram:** `AuthNavigation` is geen eigen scherm meer. De inlogschermen staan nu in
+  `authEntries`, en `MainNavigation` krijgt `session = null` voor een bezoeker.

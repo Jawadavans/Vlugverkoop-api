@@ -199,7 +199,7 @@ sh ./gradlew test --tests "nl.vlugverkoop.Scooter*"
 
 ### De server starten
 
-- Zet eerst het geheim `JWT_SECRET` (zie de [README](README.md#run)).
+- Zet eerst het geheim `JWT_SECRET` (zie de [README](README.md#1-run-the-server)).
 - **In de terminal:** `sh ./gradlew run`
 - **In IntelliJ:** klik op de groene ▶ naast `main` in `main.kt`.
 

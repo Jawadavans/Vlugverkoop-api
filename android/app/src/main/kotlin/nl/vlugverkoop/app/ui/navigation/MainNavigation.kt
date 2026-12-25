@@ -94,16 +94,25 @@ private enum class Tab(val key: NavKey, @param:StringRes val label: Int, val ico
     MINE(MyListingsKey, R.string.nav_my_listings, Icons.AutoMirrored.Filled.List),
     RESERVATIONS(ReservationsKey, R.string.nav_reservations, Icons.Filled.DateRange),
     CHATS(ChatListKey, R.string.tab_chats, Icons.Filled.Email),
-    PROFILE(ProfileKey, R.string.tab_profile, Icons.Filled.Person)
+    PROFILE(ProfileKey, R.string.tab_profile, Icons.Filled.Person),
+    LOGIN(LoginKey, R.string.action_log_in, Icons.Filled.Person)
 }
 
-/** The screens for someone who is logged in. */
+private val USER_TABS = listOf(Tab.BROWSE, Tab.MINE, Tab.RESERVATIONS, Tab.CHATS, Tab.PROFILE)
+private val GUEST_TABS = listOf(Tab.BROWSE, Tab.LOGIN)
+
+/**
+ * The screens of the app.
+ *
+ * @param session null for a guest, who can see all listings but has to log in to do something.
+ */
 @Composable
-fun MainNavigation(container: AppContainer, session: Session) {
+fun MainNavigation(container: AppContainer, session: Session?) {
     val backStack = rememberNavBackStack(BrowseKey)
     // A saved search on its way from "Saved searches" to the list
     val searchToRun = remember { mutableStateOf<SavedSearch?>(null) }
-    val onTab = Tab.entries.any { it.key == backStack.lastOrNull() }
+    val tabs = if (session == null) GUEST_TABS else USER_TABS
+    val onTab = tabs.any { it.key == backStack.lastOrNull() }
 
     // The keyboard pushes everything up, the tab bar included
     Column(Modifier.imePadding()) {
@@ -122,7 +131,7 @@ fun MainNavigation(container: AppContainer, session: Session) {
         )
         if (onTab) {
             NavigationBar {
-                Tab.entries.forEach { tab ->
+                tabs.forEach { tab ->
                     NavigationBarItem(
                         selected = backStack.lastOrNull() == tab.key,
                         onClick = { backStack.switchTo(tab.key) },
@@ -145,11 +154,12 @@ private fun NavBackStack<NavKey>.switchTo(key: NavKey) {
 /** Connects each screen to its ViewModel. The screens themselves only get state and callbacks. */
 private fun entries(
     container: AppContainer,
-    session: Session,
+    session: Session?,
     backStack: NavBackStack<NavKey>,
     searchToRun: MutableState<SavedSearch?>
 ) =
     entryProvider<NavKey> {
+        authEntries(container, backStack)
         entry<BrowseKey> {
             val viewModel = viewModel {
                 ListingsViewModel(container.listings, container.searches, container.settings)
@@ -187,7 +197,8 @@ private fun entries(
                 onSelectDistrict = viewModel::onSelectDistrict,
                 onMessageShown = viewModel::messageShown,
                 onSaveSearch = viewModel::saveSearch,
-                onShowList = viewModel::showList
+                onShowList = viewModel::showList,
+                isGuest = session == null
             )
         }
         entry<FavoritesKey> {
@@ -247,7 +258,7 @@ private fun entries(
             val viewModel = viewModel {
                 ListingDetailViewModel(
                     container.listings, container.reservations, container.favorites, container.chats,
-                    key.listingId, session.userId
+                    key.listingId, session?.userId
                 )
             }
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -281,7 +292,9 @@ private fun entries(
                 onOpenSeller = { backStack.open(SellerKey(it)) },
                 onReport = { backStack.open(ReportKey(listingId = key.listingId)) },
                 onChat = viewModel::openChat,
-                onRetryPrice = viewModel::retryPrice
+                onRetryPrice = viewModel::retryPrice,
+                isGuest = session == null,
+                onLogin = { backStack.open(LoginKey) }
             )
         }
         entry<ChatListKey> {
@@ -369,7 +382,7 @@ private fun entries(
             LaunchedEffect(Unit) { viewModel.refresh() }
             SellerScreen(
                 state = state,
-                isYou = key.userId == session.userId,
+                canReport = session != null && key.userId != session.userId,
                 onBack = { backStack.back() },
                 onRetry = viewModel::refresh,
                 onReport = { backStack.open(ReportKey(userId = key.userId)) }

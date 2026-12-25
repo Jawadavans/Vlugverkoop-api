@@ -21,6 +21,7 @@
     <string name="tab_profile">Profiel</string>
     <string name="login_title">Inloggen</string>
     <string name="login_intro">Koop en verkoop auto\'s, motoren en scooters.</string>
+    <string name="guest_hint">Log in om dit voertuig te reserveren, te chatten met de verkoper of het te bewaren.</string>
     <string name="login_no_account">Nog geen account? Maak er een</string>
     <string name="register_title">Account maken</string>
     <string name="field_email">E-mailadres</string>

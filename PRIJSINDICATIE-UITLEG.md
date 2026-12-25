@@ -45,12 +45,12 @@ Een antwoord ziet er zo uit:
 
 | Veld | Betekenis |
 |---|---|
-| `vehicleId` | Het id van de advertentie |
+| `vehicleId` | Het nummer van het **voertuig** (zoals in `/scooters/4`), niet van de advertentie |
 | `askingPrice` | De **vraagprijs** van de verkoper |
 | `indicationPrice` | Wat het **ongeveer waard** is, in hele euro's. `null` bij te weinig data |
 | `differencePercent` | Hoeveel procent de vraagprijs **hoger (+)** of **lager (−)** is. `null` bij te weinig data |
 | `label` | Het oordeel |
-| `comparedWithIds` | Met **welke advertenties** is vergeleken |
+| `comparedWithIds` | Met **welke voertuigen** is vergeleken (hun nummers) |
 
 ---
 
@@ -270,9 +270,10 @@ Dezelfde rekenmachine, andere regels. Wil je later ook **fietsen** toevoegen? Da
 
 ## Zo laat je het zien (demo)
 
-1. Start de server: `./gradlew run`
+1. Zet eerst het geheim `JWT_SECRET` (zie de [README](README.md#1-run-the-server)) en start de server met verse demodata: `./gradlew run --args="-P:database.reset=true"`. Let op: dat wist wat er was opgeslagen.
 2. Open **`demo-price-indication.http`** in IntelliJ.
-3. Klik op het groene pijltje naast een verzoek.
+3. Voer eerst het verzoek uit dat inlogt. `POST /motorcycles` werkt alleen als je bent ingelogd.
+4. Klik op het groene pijltje naast een verzoek.
 
 Goede volgorde voor een demo:
 
@@ -306,4 +307,4 @@ Goede volgorde voor een demo:
 
 **`PriceIndicationRoutesTest`** – 3 integratietests, één per adres. Elk test **200**, **400** en **404**.
 
-Draai alle tests met: `./gradlew test`. In totaal zijn het **34 tests**: 11 voor de prijsindicatie en 23 die er al waren.
+Draai alle tests met: `./gradlew test`. Daarvan zijn er **11** voor de prijsindicatie.

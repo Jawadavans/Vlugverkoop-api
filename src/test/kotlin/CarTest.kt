@@ -67,4 +67,11 @@ class CarTest {
         assertEquals(23732.0, tesla.estimatedValue(currentYear = 2026))
         assertEquals(1056.4, peugeot.estimatedValue(currentYear = 2026))
     }
+
+    @Test
+    fun `estimated value of a very expensive car is not cut off`() {
+        val expensive = car(year = 2026, price = 30_000_000.0, mileage = 0)
+
+        assertEquals(30_000_000.0, expensive.estimatedValue(currentYear = 2026))
+    }
 }

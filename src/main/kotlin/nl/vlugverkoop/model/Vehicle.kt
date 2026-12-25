@@ -1,7 +1,7 @@
 package nl.vlugverkoop.model
 
 import java.time.Year
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Base class for every vehicle that can be listed on VlugVerkoop.
@@ -45,7 +45,7 @@ abstract class Vehicle(
 
         // 3. Combine everything with the vehicle's own factor and round to 2 decimals
         val value = price * ageFactor * mileageFactor * valueFactor()
-        return (value * 100).roundToInt() / 100.0
+        return (value * 100).roundToLong() / 100.0
     }
 
     companion object {

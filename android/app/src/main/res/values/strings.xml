@@ -22,6 +22,7 @@
     <string name="tab_profile">Profile</string>
     <string name="login_title">Log in</string>
     <string name="login_intro">Buy and sell cars, motorcycles and scooters.</string>
+    <string name="guest_hint">Log in to reserve this vehicle, chat with the seller or save it.</string>
     <string name="login_no_account">No account yet? Create one</string>
     <string name="register_title">Create account</string>
     <string name="field_email">Email address</string>

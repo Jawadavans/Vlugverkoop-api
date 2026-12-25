@@ -98,7 +98,7 @@ Tests never call the real service: they use a fake, or an address where nothing 
 ## The secret
 
 `JWT_SECRET` comes from the environment and is not in git. Without a value of at least 32 characters
-the server does not start. See [the README](../README.md#run).
+the server does not start. See [the README](../README.md#1-run-the-server).
 
 ## Known limitations
 

@@ -18,26 +18,24 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import kotlinx.coroutines.flow.map
 import nl.vlugverkoop.app.AppContainer
 import nl.vlugverkoop.app.data.session.Session
-import nl.vlugverkoop.app.ui.navigation.AuthNavigation
 import nl.vlugverkoop.app.ui.navigation.MainNavigation
 
 /** Whether someone is logged in. At the very start this is not known yet. */
 private sealed interface AuthState {
     data object Unknown : AuthState
-    data object LoggedOut : AuthState
-    class LoggedIn(val session: Session) : AuthState
+
+    /** @property session null for a guest: someone who looks around without logging in. */
+    class Known(val session: Session?) : AuthState
 }
 
 /**
- * Chooses between the login screens and the app, from the stored session. When the server
- * refuses the token, the session is removed and this shows the login screen by itself.
+ * Shows the app for the stored session, or for a guest when there is none. When the server
+ * refuses the token, the session is removed and this goes back to the guest screens by itself.
  */
 @Composable
 fun AppRoot(container: AppContainer) {
     val states = remember(container) {
-        container.accounts.session.map { session ->
-            if (session == null) AuthState.LoggedOut else AuthState.LoggedIn(session)
-        }
+        container.accounts.session.map { session -> AuthState.Known(session) }
     }
     val state by states.collectAsStateWithLifecycle<AuthState>(AuthState.Unknown)
 
@@ -46,9 +44,8 @@ fun AppRoot(container: AppContainer) {
             AuthState.Unknown -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            AuthState.LoggedOut -> AuthNavigation(container)
             // Each user gets new screens and ViewModels, so nothing of the previous one is left
-            is AuthState.LoggedIn -> key(current.session.userId) {
+            is AuthState.Known -> key(current.session?.userId) {
                 val owner = rememberViewModelStoreOwner()
                 CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
                     MainNavigation(container, current.session)

@@ -1,5 +1,7 @@
 # Auto – leerdocument
 
+> **Bijgewerkt in december 2026**, na de database, het inloggen en de advertenties. De code hieronder is de huidige code.
+
 Dit document bevat **alles** wat we voor de auto in de VlugVerkoop-API hebben gemaakt:
 - wat we hebben gebouwd en waarom
 - hoe alles samenwerkt
@@ -12,7 +14,7 @@ Dit document bevat **alles** wat we voor de auto in de VlugVerkoop-API hebben ge
 > **Tip voor een andere chat:** plak dit hele document en schrijf erbij:
 > *"Ik ben beginner in Kotlin. Hieronder staat alle code en uitleg van mijn auto-onderdeel. Leg het stap voor stap uit, bestand voor bestand, en overhoor me daarna met vragen."*
 
-> Dit document is om zelf te leren. Het hoort **niet** op GitHub. Voor GitHub is er `CAR-UITLEG.md`.
+> Dit document is om zelf te leren. De korte versie is `CAR-UITLEG.md`.
 
 ---
 
@@ -70,7 +72,8 @@ Tekst in een vaste vorm, die zowel mensen als computers kunnen lezen:
   "brand": "Volkswagen",
   "model": "Golf",
   "doors": 5,
-  "listingFee": 9.95
+  "listingFee": 9.95,
+  "estimatedValue": 4698.0
 }
 ```
 
@@ -82,14 +85,14 @@ Tekst in een vaste vorm, die zowel mensen als computers kunnen lezen:
 
 | Eis | Hoe de auto eraan voldoet |
 |---|---|
-| Minstens 3 soortgelijke klassen met gedeelde functionaliteit | `Car`, `Motorcycle` en `Scooter` erven van `Vehicle` en hebben allemaal `calculateListingFee()` en `validate()` |
+| Minstens 3 soortgelijke klassen met gedeelde functionaliteit | `Car`, `Motorcycle` en `Scooter` erven van `Vehicle` en hebben allemaal `calculateListingFee()`, `estimatedValue()` en `validate()` |
 | Aanmaken | `POST /cars` |
 | Meerdere tegelijk bekijken | `GET /cars` |
 | Zoeken of filteren | `GET /cars?search=…&maxPrice=…&maxMileage=…&doors=…` |
 | Verwijderen | `DELETE /cars/{id}` |
 | Zinnig gebruik van OO-principes | overerving, abstracte klasse, interface, encapsulatie (`private`) |
 | Code en documentatie in het Engels | alle code en KDoc in het Engels |
-| Minstens 3 unittests en 3 integratietesten (deel 1) | per persoon afgesproken: 3 unit + 2 integratie |
+| Minstens 3 unittests en 3 integratietesten (deel 1) | voor de auto: 6 unit + 3 integratie |
 
 ### Afspraken in het team
 
@@ -129,31 +132,36 @@ App:  GET /cars?search=volkswagen&maxPrice=15000
 ### Een auto plaatsen (POST)
 
 ```
-App:  POST /cars  + JSON {brand, model, year, price, mileage, doors}
+App:  POST /cars  + token + JSON {brand, model, year, price, mileage, doors}
+  → niet ingelogd? → 401
   → CarRoutes leest de JSON in als CreateCarRequest
        → kapotte JSON of een veld ontbreekt? → 400
-  → toCar(nextId) maakt er een Car van met een nieuw nummer
+  → toCar(NEW_ID) maakt er een Car van, nog zonder echt nummer
   → car.validate() controleert alle regels
        → fouten? → 400 met {"errors": [...]}  (er wordt niets opgeslagen)
-       → goed?   → opslaan in het magazijn → 201 Created met de nieuwe auto
+       → goed?   → opslaan in de database, die het nummer kiest → 201 Created
 ```
 
 ### Een auto wijzigen (PUT)
 
 ```
-App:  PUT /cars/2  + JSON
+App:  PUT /cars/2  + token + JSON
+  → niet ingelogd? → 401
   → id geen getal? → 400
   → auto 2 bestaat niet? → 404
   → JSON inlezen → Car maken met id 2 → validate()
        → fouten? → 400 met {"errors": [...]}
-       → goed?   → vervangen in het magazijn → 200 OK
+       → hoort de auto bij een advertentie? → 409
+       → goed?   → vervangen in de database → 200 OK
 ```
 
 ### Een auto verwijderen (DELETE)
 
 ```
-App:  DELETE /cars/1
+App:  DELETE /cars/1  + token
+  → niet ingelogd? → 401
   → id geen getal? → 400
+  → hoort de auto bij een advertentie? → 409
   → verwijderen gelukt? → 204 No Content
   → bestaat niet?       → 404 Not Found
 ```
@@ -174,6 +182,9 @@ Vlugverkoop/
     │       │   ├── Vehicle.kt             ← basisklasse (gedeeld)
     │       │   ├── Validatable.kt         ← interface (gedeeld)
     │       │   └── Car.kt                 ← de auto + regels
+    │       ├── database/
+    │       │   ├── Tables.kt              ← de tabellen (gedeeld)
+    │       │   └── VehicleStorage.kt      ← voertuig opslaan en lezen (gedeeld)
     │       ├── dto/
     │       │   ├── CarResponse.kt         ← verpakking naar de app
     │       │   ├── CreateCarRequest.kt    ← plaatsformulier van de app
@@ -181,10 +192,11 @@ Vlugverkoop/
     │       ├── repository/
     │       │   └── CarRepository.kt       ← magazijn
     │       └── routes/
-    │           └── CarRoutes.kt           ← loket: GET, POST, PUT, DELETE
+    │           ├── CarRoutes.kt           ← loket: GET, POST, PUT, DELETE
+    │           └── RouteHelpers.kt        ← hulpfuncties (gedeeld)
     └── test/kotlin/
-        ├── CarTest.kt                     ← 3 unittests
-        └── CarRoutesTest.kt               ← 2 integratietesten
+        ├── CarTest.kt                     ← 6 unittests
+        └── CarRoutesTest.kt               ← 3 integratietesten
 ```
 
 ### Auto naast motor en scooter
@@ -207,8 +219,11 @@ Vlugverkoop/
 ```kotlin
 package nl.vlugverkoop.model
 
+import java.time.Year
+import kotlin.math.roundToLong
+
 /**
- * Base class for every vehicle that can be listed on Vlugverkoop.
+ * Base class for every vehicle that can be listed on VlugVerkoop.
  */
 abstract class Vehicle(
     val id: Int,
@@ -220,6 +235,45 @@ abstract class Vehicle(
 ) {
     /** Fee the seller pays to place a listing. Differs per vehicle type. */
     abstract fun calculateListingFee(): Double
+
+    /**
+     * Extra value factor that differs per vehicle type.
+     * 1.0 means no change, 0.9 means 10% less value.
+     */
+    protected abstract fun valueFactor(): Double
+
+    /**
+     * Estimates what this vehicle is worth today.
+     * The value goes down with age and mileage, and with the vehicle's own [valueFactor].
+     *
+     * @param currentYear the year to calculate with; defaults to this year.
+     * @return the estimated value, rounded to 2 decimals.
+     */
+    fun estimatedValue(currentYear: Int = Year.now().value): Double {
+        // 1. Age: 8% less value per year, for at most 10 years
+        val age = (currentYear - year).coerceAtLeast(0)
+        val ageFactor = 1.0 - minOf(age, MAX_AGE_YEARS) * DEPRECIATION_PER_YEAR
+
+        // 2. Mileage: more kilometres means less value
+        val mileageFactor = when {
+            mileage < 50_000 -> 1.0
+            mileage < 100_000 -> 0.9
+            mileage < 150_000 -> 0.8
+            else -> 0.7
+        }
+
+        // 3. Combine everything with the vehicle's own factor and round to 2 decimals
+        val value = price * ageFactor * mileageFactor * valueFactor()
+        return (value * 100).roundToLong() / 100.0
+    }
+
+    companion object {
+        /** Longest brand or model name the database can hold. */
+        const val MAX_NAME_LENGTH = 50
+
+        private const val DEPRECIATION_PER_YEAR = 0.08
+        private const val MAX_AGE_YEARS = 10
+    }
 }
 ```
 
@@ -241,6 +295,9 @@ abstract class Vehicle(
 
 - `val` → een waarde die **niet meer verandert** na het aanmaken.
 - `abstract fun calculateListingFee(): Double` → een **verplichte functie zonder inhoud**. Elke subklasse moet zelf invullen wat de advertentiekosten zijn. Dat heet **polymorfisme**.
+- `protected abstract fun valueFactor()` → ook verplicht, maar alleen `Vehicle` en zijn subklassen mogen hem gebruiken.
+- `estimatedValue()` → schat de waarde: elk jaar 8% eraf (hooguit 10 jaar), minder bij veel kilometers, en keer de factor van het soort voertuig.
+- `roundToLong()` → rondt af op een heel getal. `Long` kan veel grotere getallen aan dan `Int`, dus ook een heel dure auto klopt.
 
 ---
 
@@ -300,6 +357,9 @@ class Car(
 
     override fun calculateListingFee(): Double = LISTING_FEE
 
+    /** Cars with fewer than 4 doors are worth a bit less. */
+    override fun valueFactor(): Double = if (doors >= MIN_DOORS_FULL_VALUE) 1.0 else 0.95
+
     /**
      * Checks whether this car may be listed.
      * Returns a list of error messages; an empty list means the car is valid.
@@ -313,6 +373,9 @@ class Car(
         }
         if (model.isBlank()) {
             errors.add("model is required")
+        }
+        if (brand.length > MAX_NAME_LENGTH || model.length > MAX_NAME_LENGTH) {
+            errors.add("brand and model must be at most $MAX_NAME_LENGTH characters")
         }
         if (price <= 0) {
             errors.add("price must be greater than 0")
@@ -334,6 +397,7 @@ class Car(
         private const val MIN_YEAR = 1950
         private const val MIN_DOORS = 2
         private const val MAX_DOORS = 7
+        private const val MIN_DOORS_FULL_VALUE = 4
     }
 }
 ```
@@ -368,6 +432,7 @@ override fun calculateListingFee(): Double = LISTING_FEE
 
 - `override` → "ik vul hier de verplichte functie van `Vehicle` in".
 - `= LISTING_FEE` → een functie van één regel. Hij geeft altijd 9,95 terug.
+- `valueFactor()` werkt net zo: een auto met minder dan 4 deuren is iets minder waard (0,95).
 
 #### Deel 3: de regels (`validate`)
 
@@ -388,6 +453,7 @@ Waarom een **lijst** en niet stoppen bij de eerste fout? Zo krijgt de gebruiker 
 | Code | Betekenis |
 |---|---|
 | `brand.isBlank()` | De tekst is leeg of bestaat alleen uit spaties |
+| `brand.length > MAX_NAME_LENGTH` | De naam is langer dan 50 tekens; meer past niet in de database |
 | `price <= 0` | Prijs is 0 of minder |
 | `mileage < 0` | Kilometerstand is negatief |
 | `Year.now().value` | Het huidige jaar, bijv. 2026 |
@@ -428,6 +494,7 @@ companion object {
 ```kotlin
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.Car
 
@@ -435,6 +502,7 @@ import nl.vlugverkoop.model.Car
  * Car data as it is sent to the Android app in JSON.
  */
 @Serializable
+@SerialName("CAR")
 data class CarResponse(
     val id: Int,
     val brand: String,
@@ -443,8 +511,9 @@ data class CarResponse(
     val price: Double,
     val mileage: Int,
     val doors: Int,
-    val listingFee: Double
-)
+    val listingFee: Double,
+    val estimatedValue: Double
+) : VehicleResponse
 
 /** Converts a Car into a CarResponse. */
 fun Car.toResponse(): CarResponse = CarResponse(
@@ -455,7 +524,8 @@ fun Car.toResponse(): CarResponse = CarResponse(
     price = price,
     mileage = mileage,
     doors = doors,
-    listingFee = calculateListingFee()
+    listingFee = calculateListingFee(),
+    estimatedValue = estimatedValue()
 )
 ```
 
@@ -465,7 +535,8 @@ fun Car.toResponse(): CarResponse = CarResponse(
 
 - `@Serializable` → een **annotatie**. Hiermee kan **kotlinx.serialization** dit object automatisch omzetten naar JSON en terug.
 - `data class` → een klasse alleen voor **gegevens**. Kotlin maakt er automatisch `equals`, `toString` en `copy` bij.
-- `listingFee` → staat niet in `Car`. Het wordt uitgerekend met `calculateListingFee()`.
+- `listingFee` en `estimatedValue` → staan niet in `Car`. Ze worden uitgerekend met `calculateListingFee()` en `estimatedValue()`.
+- `: VehicleResponse` en `@SerialName("CAR")` → in een advertentie kan elk soort voertuig zitten. In de JSON staat dan `"type": "CAR"`.
 - `fun Car.toResponse()` → een **extension function**: je "plakt" een functie aan `Car` vast zonder `Car.kt` aan te passen. Daarna kun je overal `car.toResponse()` schrijven.
 - `id = id` → **named arguments**: links de naam in `CarResponse`, rechts de waarde van de auto.
 
@@ -478,6 +549,7 @@ fun Car.toResponse(): CarResponse = CarResponse(
 ```kotlin
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import nl.vlugverkoop.model.Car
 
@@ -486,6 +558,7 @@ import nl.vlugverkoop.model.Car
  * It has no id: the server decides the id.
  */
 @Serializable
+@SerialName("CAR")
 data class CreateCarRequest(
     val brand: String,
     val model: String,
@@ -493,7 +566,7 @@ data class CreateCarRequest(
     val price: Double,
     val mileage: Int,
     val doors: Int
-)
+) : CreateVehicleRequest
 
 /** Builds a car with the given [id] from this request. */
 fun CreateCarRequest.toCar(id: Int): Car = Car(
@@ -513,10 +586,10 @@ Dit is wat de app naar de server stuurt. Er ontbreken bewust twee dingen:
 
 | Niet in het formulier | Waarom niet |
 |---|---|
-| `id` | Het nummer bepaalt de **server** |
+| `id` | Het nummer bepaalt de **database** |
 | `listingFee` | Die rekent de **server** uit |
 
-- `fun CreateCarRequest.toCar(id: Int)` → weer een extension function. Hij maakt van het formulier een echte `Car`, met het id dat de server kiest.
+- `fun CreateCarRequest.toCar(id: Int)` → weer een extension function. Hij maakt van het formulier een echte `Car`. Bij een nieuwe auto is het id nog `NEW_ID` (0); de database kiest het echte nummer.
 - `.trim()` → haalt spaties aan het begin en eind weg. `"  Audi "` wordt `"Audi"`.
 - Dezelfde opzet als `toScooter(id)` en `toMotorcycle(id)` van de anderen.
 
@@ -542,19 +615,28 @@ Wat de app stuurt:
 ```kotlin
 package nl.vlugverkoop.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
- * Sent to the app with status 400 when a request contains invalid data.
- * The app shows each message under the matching input field.
+ * Sent to the app when a request fails, so the app only has to read one error format.
+ *
+ * - Status 400: the request contains invalid data. The app shows each message under the matching input field.
+ * - Status 404: the requested item does not exist.
+ *
+ * @property code only filled when the status alone does not say what is wrong.
  */
 @Serializable
 data class ValidationErrorResponse(
-    val errors: List<String>
+    val errors: List<String>,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val code: ErrorCode? = null
 )
 ```
 
-**Uitleg:** de verpakking voor fouten. In JSON ziet het er zo uit:
+**Uitleg:** de verpakking voor fouten. `code` staat er alleen bij als de status alleen niet genoeg zegt. In JSON ziet het er zo uit:
 
 ```json
 { "errors": ["price must be greater than 0", "doors must be between 2 and 7"] }
@@ -571,97 +653,113 @@ Omdat auto, motor en scooter hetzelfde briefje gebruiken, kan de app fouten over
 ```kotlin
 package nl.vlugverkoop.repository
 
+import nl.vlugverkoop.database.Cars
+import nl.vlugverkoop.database.Vehicles
+import nl.vlugverkoop.database.deleteVehicle
+import nl.vlugverkoop.database.insertVehicle
+import nl.vlugverkoop.database.query
+import nl.vlugverkoop.database.requireNotListed
+import nl.vlugverkoop.database.toCar
+import nl.vlugverkoop.database.updateVehicle
 import nl.vlugverkoop.model.Car
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * Stores cars in memory. Will be replaced by a real database later.
+ * Stores cars in the database: the shared part in [Vehicles], the rest in [Cars].
  */
-class CarRepository {
+class CarRepository(private val database: Database) {
 
-    private val cars = mutableListOf(
-        Car(1, "Volkswagen", "Golf", 2018, 14500.0, 85000, 5),
-        Car(2, "Toyota", "Yaris", 2020, 16950.0, 42000, 5),
-        Car(3, "BMW", "3 Series", 2016, 18750.0, 120000, 4),
-        Car(4, "Volkswagen", "Polo", 2021, 17250.0, 31000, 5),
-        Car(5, "Peugeot", "208", 2015, 6950.0, 135000, 3),
-        Car(6, "Tesla", "Model 3", 2022, 34900.0, 48000, 4)
-    )
+    /** Returns all cars, ordered by id. */
+    suspend fun getAll(): List<Car> = database.query {
+        (Cars innerJoin Vehicles).selectAll().orderBy(Cars.id).map { it.toCar() }
+    }
 
-    /** Returns all cars. */
-    fun getAll(): List<Car> = cars.toList()
-
-    fun find(
+    /**
+     * Returns the cars that pass every filter. A filter that is null is skipped.
+     *
+     * @param search text that must appear in the brand or model, e.g. "volkswagen".
+     * @param maxPrice highest price the buyer wants to pay.
+     * @param maxMileage highest mileage the buyer accepts.
+     * @param doors exact number of doors.
+     */
+    suspend fun find(
         search: String? = null,
         maxPrice: Double? = null,
         maxMileage: Int? = null,
         doors: Int? = null
-    ): List<Car> = cars.filter { car ->
-        (search == null || car.brand.contains(search, ignoreCase = true) || car.model.contains(search, ignoreCase = true)) &&
-            (maxPrice == null || car.price <= maxPrice) &&
-            (maxMileage == null || car.mileage <= maxMileage) &&
-            (doors == null || car.doors == doors)
+    ): List<Car> = getAll().filter {
+        (search.isNullOrBlank() || "${it.brand} ${it.model}".contains(search.trim(), ignoreCase = true)) &&
+            (maxPrice == null || it.price <= maxPrice) &&
+            (maxMileage == null || it.mileage <= maxMileage) &&
+            (doors == null || it.doors == doors)
     }
 
-    fun getById(id: Int): Car? = cars.find { it.id == id }
+    /** Returns the car with this [id], or null when it does not exist. */
+    suspend fun getById(id: Int): Car? = database.query { findById(id) }
 
-    fun nextId(): Int = (cars.maxOfOrNull { it.id } ?: 0) + 1
-
-    fun add(car: Car): Car {
-        cars.add(car)
-        return car
+    /** Stores a new car and returns it with the id the database gave it. The id of [car] is ignored. */
+    suspend fun add(car: Car): Car = database.query {
+        val vehicleId = insertVehicle(car)
+        (Cars innerJoin Vehicles).selectAll().where { Vehicles.id eq vehicleId }.single().toCar()
     }
 
-    fun update(id: Int, car: Car): Boolean {
-        val index = cars.indexOfFirst { it.id == id }
-        if (index == -1) {
-            return false
-        }
-        cars[index] = car
-        return true
+    /**
+     * Replaces the stored car that has the same id as [car].
+     *
+     * @return false when no car with that id exists.
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the car belongs to a listing.
+     */
+    suspend fun update(car: Car): Boolean = database.query {
+        val vehicleId = findVehicleId(car.id) ?: return@query false
+        requireNotListed(vehicleId)
+        updateVehicle(vehicleId, car)
+        true
     }
 
-    fun delete(id: Int): Boolean = cars.removeIf { it.id == id }
+    /**
+     * Removes the car with this [id]. Returns false when it did not exist.
+     *
+     * @throws nl.vlugverkoop.model.ListedVehicleException when the car belongs to a listing.
+     */
+    suspend fun delete(id: Int): Boolean = database.query {
+        val vehicleId = findVehicleId(id) ?: return@query false
+        requireNotListed(vehicleId)
+        deleteVehicle(vehicleId)
+        true
+    }
+
+    private fun findById(id: Int): Car? =
+        (Cars innerJoin Vehicles).selectAll().where { Cars.id eq id }.singleOrNull()?.toCar()
+
+    private fun findVehicleId(id: Int) =
+        Cars.selectAll().where { Cars.id eq id }.singleOrNull()?.get(Cars.vehicleId)
 }
 ```
 
-> In het project staat boven elke functie nog KDoc. Die is hier weggelaten om het kort te houden.
-
-**Wat is een repository?** De plek waar gegevens worden **bewaard en opgehaald**. Nu is dat een lijst in het **geheugen**, en later een **database**. De rest van de code praat alleen met de repository, dus die hoeft dan niet te veranderen. Dit heet het **Repository pattern**.
+**Wat is een repository?** De plek waar gegevens worden **bewaard en opgehaald**. Eerst was dat een lijst in het geheugen, nu is het een **database** (H2). De rest van de code praat alleen met de repository, dus die hoefde bijna niet te veranderen. Dit heet het **Repository pattern**.
 
 **Uitleg per stuk:**
 
-- `private val cars = mutableListOf(...)`
-    - `private` → alleen deze klasse kan bij de lijst. Dit heet **encapsulatie**.
-    - `mutableListOf` → een lijst die je **kunt veranderen**.
-    - De 6 auto's heten **seed data**. Er zijn twee Volkswagens, zodat zoeken op merk meer dan één resultaat geeft.
-
-- `getAll()` → `cars.toList()` geeft een **kopie** terug, zodat niemand van buitenaf het magazijn kan aanpassen.
-
+- `private val database: Database` → alleen deze klasse kan erbij. Dit heet **encapsulatie**.
+- `database.query { ... }` → alles hierbinnen is **één transactie**: het lukt helemaal, of er verandert niets.
+- `suspend` → de functie mag **wachten** op de database zonder de server te blokkeren.
+- `Cars innerJoin Vehicles` → merk, prijs enzovoort staan in de tabel `vehicles`, het aantal deuren in `cars`. Een **join** zet die twee rijen naast elkaar.
 - `find(...)`
     - `String?`, `Double?`, `Int?` → het **vraagteken** betekent dat het ook `null` (niets) mag zijn.
     - `= null` → een **standaardwaarde**. Geef je een filter niet mee, dan is het `null`.
-    - `cars.filter { car -> ... }` → houd alleen de auto's waarvoor de voorwaarde `true` is. Dit is een **lambda** (functioneel programmeren).
-    - `search == null || ...` → "geen filter opgegeven? Dan is het goed. Anders moet het kloppen."
+    - `getAll().filter { ... }` → houd alleen de auto's waarvoor de voorwaarde `true` is. Dit is een **lambda**, en `it` is de auto die nu wordt bekeken.
+    - `maxPrice == null || ...` → "geen filter opgegeven? Dan is het goed. Anders moet het kloppen."
     - `&&` → **en**: alle filters moeten kloppen.
-    - `contains(search, ignoreCase = true)` → zit de tekst erin? Hoofdletters maken niet uit.
+    - `contains(..., ignoreCase = true)` → zit de tekst erin? Hoofdletters maken niet uit.
+- `getById(id)` → de auto met dat nummer, of `null`. Daarom is het returntype `Car?`.
+- `add(car)` → slaat een auto op die **al gecontroleerd** is. De database deelt het nummer uit, dus twee aanvragen tegelijk krijgen nooit hetzelfde nummer.
+- `update(car)` en `delete(id)` → geven `false` terug als de auto niet bestaat.
+- `requireNotListed` → een auto met een advertentie kun je hier niet wijzigen of wissen. Dat geeft **409**.
 
-- `getById(id)` → `find { it.id == id }` geeft de eerste auto met dat nummer, of `null`. Daarom is het returntype `Car?`.
-
-- `nextId()`
-    1. `maxOfOrNull { it.id }` → het hoogste nummer, of `null` bij een lege lijst
-    2. `?: 0` → de **Elvis-operator**: "is het `null`, gebruik dan 0"
-    3. `+ 1` → met auto 1 t/m 6 wordt het volgende nummer 7
-
-- `add(car)` → zet een auto die **al gecontroleerd** is in de lijst.
-
-- `update(id, car)`
-    - `indexOfFirst { it.id == id }` → op welke plek in de lijst staat die auto? Geeft `-1` als hij er niet is.
-    - `cars[index] = car` → vervang de auto op die plek.
-    - Geeft `true` of `false` terug, zodat de route weet of het gelukt is.
-
-- `delete(id)` → `removeIf { it.id == id }` verwijdert de auto. Geeft `true` als er iets verwijderd is.
-
-> **Let op:** de lijst staat in het geheugen. Herstart je de server, dan staan alleen de 6 voorbeeldauto's er weer.
+> De 6 voorbeeldauto's staan in `database/DemoData.kt`. Ze worden alleen in een **lege** database gezet. Na een herstart is alles er nog.
 
 ---
 
@@ -673,10 +771,7 @@ class CarRepository {
 package nl.vlugverkoop.routes
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.Parameters
-import io.ktor.server.application.ApplicationCall
-import io.ktor.server.plugins.BadRequestException
-import io.ktor.server.request.receive
+import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -689,21 +784,31 @@ import nl.vlugverkoop.dto.ValidationErrorResponse
 import nl.vlugverkoop.dto.toCar
 import nl.vlugverkoop.dto.toResponse
 import nl.vlugverkoop.repository.CarRepository
+import nl.vlugverkoop.security.AUTH_JWT
 
-private const val INVALID_ID = "id must be a whole number"
 private const val INVALID_BODY = "request body must be valid car JSON"
 private const val CAR_NOT_FOUND = "Car not found"
 
+/**
+ * All endpoints for cars.
+ *
+ * Error handling:
+ * - 401 Unauthorized: a POST, PUT or DELETE without logging in.
+ * - 404 Not Found: the car does not exist (body is a [ValidationErrorResponse]).
+ * - 400 Bad Request: the data in the request is not correct (body is a [ValidationErrorResponse]).
+ * - 409 Conflict: a PUT or DELETE on a vehicle that belongs to a listing.
+ */
 fun Route.carRoutes(repository: CarRepository) {
     route("/cars") {
 
-        // GET /cars?search=&maxPrice=&maxMileage=&doors=
+        // GET /cars → all cars, optionally filtered
+        // Example: /cars?search=volkswagen&maxPrice=20000&maxMileage=100000&doors=5
         get {
-            val params = call.request.queryParameters
+            val query = call.request.queryParameters
             val errors = mutableListOf<String>()
-            val maxPrice = params.doubleOrError("maxPrice", errors)
-            val maxMileage = params.intOrError("maxMileage", errors)
-            val doors = params.intOrError("doors", errors)
+            val maxPrice = query.doubleOrError("maxPrice", errors)
+            val maxMileage = query.intOrError("maxMileage", errors)
+            val doors = query.intOrError("doors", errors)
 
             if (errors.isNotEmpty()) {
                 call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
@@ -711,15 +816,15 @@ fun Route.carRoutes(repository: CarRepository) {
             }
 
             val cars = repository.find(
-                search = params["search"]?.takeIf { it.isNotBlank() },
+                search = query["search"],
                 maxPrice = maxPrice,
                 maxMileage = maxMileage,
                 doors = doors
-            ).map { it.toResponse() }
-            call.respond(cars)
+            )
+            call.respond(cars.map { it.toResponse() })
         }
 
-        // GET /cars/{id}
+        // GET /cars/{id} → one car
         get("/{id}") {
             val id = call.parameters["id"]?.toIntOrNull()
             if (id == null) {
@@ -729,101 +834,82 @@ fun Route.carRoutes(repository: CarRepository) {
 
             val car = repository.getById(id)
             if (car == null) {
-                call.respond(HttpStatusCode.NotFound, CAR_NOT_FOUND)
+                call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
                 return@get
             }
             call.respond(car.toResponse())
         }
 
-        // POST /cars
-        post {
-            val request = call.receiveCarRequestOrNull()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@post
+        // Changing data requires logging in; reading does not
+        authenticate(AUTH_JWT) {
+            // POST /cars → adds a car that has no listing
+            post {
+                val request = call.receiveOrNull<CreateCarRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@post
+                }
+
+                val car = request.toCar(NEW_ID)
+                val errors = car.validate()
+                if (errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@post
+                }
+
+                val stored = repository.add(car)
+                call.respond(HttpStatusCode.Created, stored.toResponse())
             }
 
-            val car = request.toCar(repository.nextId())
-            val errors = car.validate()
-            if (errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@post
+            // PUT /cars/{id} → replaces a car without a listing
+            put("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@put
+                }
+
+                if (repository.getById(id) == null) {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                    return@put
+                }
+
+                val request = call.receiveOrNull<CreateCarRequest>()
+                if (request == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
+                    return@put
+                }
+
+                val car = request.toCar(id)
+                val errors = car.validate()
+                if (errors.isNotEmpty()) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
+                    return@put
+                }
+
+                if (repository.update(car)) {
+                    call.respond(car.toResponse())
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                }
             }
 
-            repository.add(car)
-            call.respond(HttpStatusCode.Created, car.toResponse())
+            // DELETE /cars/{id} → removes a car without a listing
+            delete("/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull()
+                if (id == null) {
+                    call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
+                    return@delete
+                }
+
+                if (repository.delete(id)) {
+                    call.respond(HttpStatusCode.NoContent)
+                } else {
+                    call.respond(HttpStatusCode.NotFound, ValidationErrorResponse(listOf(CAR_NOT_FOUND)))
+                }
+            }
         }
-
-        // PUT /cars/{id}
-        put("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@put
-            }
-
-            if (repository.getById(id) == null) {
-                call.respond(HttpStatusCode.NotFound, CAR_NOT_FOUND)
-                return@put
-            }
-
-            val request = call.receiveCarRequestOrNull()
-            if (request == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_BODY)))
-                return@put
-            }
-
-            val car = request.toCar(id)
-            val errors = car.validate()
-            if (errors.isNotEmpty()) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(errors))
-                return@put
-            }
-
-            repository.update(id, car)
-            call.respond(car.toResponse())
-        }
-
-        // DELETE /cars/{id}
-        delete("/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(HttpStatusCode.BadRequest, ValidationErrorResponse(listOf(INVALID_ID)))
-                return@delete
-            }
-
-            if (repository.delete(id)) {
-                call.respond(HttpStatusCode.NoContent)
-            } else {
-                call.respond(HttpStatusCode.NotFound, CAR_NOT_FOUND)
-            }
-        }
     }
-}
-
-private suspend fun ApplicationCall.receiveCarRequestOrNull(): CreateCarRequest? =
-    try {
-        receive<CreateCarRequest>()
-    } catch (e: BadRequestException) {
-        null
-    }
-
-private fun Parameters.intOrError(name: String, errors: MutableList<String>): Int? {
-    val text = this[name] ?: return null
-    val number = text.toIntOrNull()
-    if (number == null) {
-        errors.add("$name must be a whole number")
-    }
-    return number
-}
-
-private fun Parameters.doubleOrError(name: String, errors: MutableList<String>): Double? {
-    val text = this[name] ?: return null
-    val number = text.toDoubleOrNull()
-    if (number == null) {
-        errors.add("$name must be a number")
-    }
-    return number
 }
 ```
 
@@ -833,17 +919,18 @@ private fun Parameters.doubleOrError(name: String, errors: MutableList<String>):
 - `fun Route.carRoutes(repository: CarRepository)` → een functie die de auto-adressen aan de server toevoegt. Ze krijgt het magazijn **van buitenaf** mee, in plaats van het zelf te maken. Dat heet **Dependency Injection**, en het maakt testen en vervangen makkelijker.
 - `route("/cars") { ... }` → alles hierbinnen begint met `/cars`.
 - `call` → het huidige verzoek en het antwoord.
+- `authenticate(AUTH_JWT) { ... }` → alles hierbinnen werkt alleen met een geldig **token**. Zonder token antwoordt Ktor met **401**. GET staat erbuiten.
 - `return@get` / `return@post` → **stop dit blok hier**. Het woord na `@` zegt welk blok.
 
 #### Endpoint 1: `GET /cars` – ophalen en filteren
 
-1. `call.request.queryParameters` → alles na het `?` in het adres. Bij `/cars?doors=5` is `params["doors"]` gelijk aan `"5"` (tekst).
+1. `call.request.queryParameters` → alles na het `?` in het adres. Bij `/cars?doors=5` is `query["doors"]` gelijk aan `"5"` (tekst).
 2. `doubleOrError` en `intOrError` → maken van de tekst een getal. Lukt dat niet (bijv. `maxPrice=goedkoop`), dan komt er een fout in de lijst.
 3. Fouten? → **400** met `ValidationErrorResponse` en stoppen.
-4. `params["search"]?.takeIf { it.isNotBlank() }` → neem de zoektekst alleen als hij niet leeg is. Anders wordt het `null`, en dan filtert `find` er niet op.
+4. `query["search"]` → de zoektekst. Is die leeg, dan filtert `find` er niet op.
 5. `repository.find(...)` → filteren in het magazijn.
-6. `.map { it.toResponse() }` → elke `Car` wordt een `CarResponse`.
-7. `call.respond(cars)` → als JSON terugsturen, met **200 OK**.
+6. `cars.map { it.toResponse() }` → elke `Car` wordt een `CarResponse`.
+7. `call.respond(...)` → als JSON terugsturen, met **200 OK**.
 
 #### Endpoint 2: `GET /cars/{id}` – één auto
 
@@ -856,10 +943,10 @@ private fun Parameters.doubleOrError(name: String, errors: MutableList<String>):
 
 #### Endpoint 3: `POST /cars` – plaatsen
 
-1. `receiveCarRequestOrNull()` → lees de JSON in. Kapot of onvolledig? → **400**.
-2. `request.toCar(repository.nextId())` → maak de auto met een nieuw nummer.
+1. `call.receiveOrNull<CreateCarRequest>()` → lees de JSON in. Kapot of onvolledig? → **400**.
+2. `request.toCar(NEW_ID)` → maak de auto, nog zonder echt nummer.
 3. `car.validate()` → controleer de regels. Fouten? → **400** met alle fouten, en **niets opslaan**.
-4. Alles goed? → `repository.add(car)` en **201 Created** met de nieuwe auto.
+4. Alles goed? → `repository.add(car)` geeft de auto terug met het nummer uit de database, en de server antwoordt **201 Created**.
 
 > **Belangrijk:** eerst controleren, dan pas opslaan. Een foute auto komt dus **nooit** in het magazijn.
 
@@ -868,6 +955,7 @@ private fun Parameters.doubleOrError(name: String, errors: MutableList<String>):
 Dezelfde stappen als POST, met twee verschillen:
 - Eerst wordt gecontroleerd of de auto **bestaat**. Zo niet → **404**.
 - De auto houdt **hetzelfde id** (`request.toCar(id)`), en `repository.update` vervangt hem.
+- Hoort de auto bij een advertentie → **409 Conflict**.
 - Gelukt → **200 OK**.
 
 #### Endpoint 5: `DELETE /cars/{id}` – verwijderen
@@ -875,12 +963,68 @@ Dezelfde stappen als POST, met twee verschillen:
 1. Id geen getal? → **400**.
 2. `repository.delete(id)` gelukt → **204 No Content**.
 3. Bestond niet → **404 Not Found**.
+4. Hoort bij een advertentie → **409 Conflict**.
 
-#### De hulpfuncties onderaan
+#### De hulpfuncties in `RouteHelpers.kt`
 
-- `private` → alleen dit bestand kan ze gebruiken.
+Deze gebruiken auto, motor en scooter samen:
+
+```kotlin
+/** Error message for an id in the URL that is not a whole number. */
+internal const val INVALID_ID = "id must be a whole number"
+
+/** Placeholder id for a vehicle that is not stored yet: the database chooses the real one. */
+internal const val NEW_ID = 0
+
+/**
+ * Reads the JSON from the request body.
+ * Returns null when the JSON is broken, a field is missing or the body is not JSON at all,
+ * so the route can answer with 400 instead of a 500 server error.
+ */
+internal suspend inline fun <reified T : Any> ApplicationCall.receiveOrNull(): T? =
+    try {
+        receive<T>()
+    } catch (e: BadRequestException) {
+        null
+    } catch (e: ContentTransformationException) {
+        null
+    }
+
+/** Reads an optional whole number from the query string. Adds an error if it is not a number. */
+internal fun Parameters.intOrError(name: String, errors: MutableList<String>): Int? {
+    val text = this[name] ?: return null
+    val number = text.toIntOrNull()
+    if (number == null) {
+        errors.add("$name must be a whole number")
+    }
+    return number
+}
+
+/** Reads an optional decimal number from the query string. Adds an error if it is not a number. */
+internal fun Parameters.doubleOrError(name: String, errors: MutableList<String>): Double? {
+    val text = this[name] ?: return null
+    val number = text.toDoubleOrNull()
+    if (number == null) {
+        errors.add("$name must be a number")
+    }
+    return number
+}
+
+/** Reads an optional enum value from the query string (not case sensitive). Adds an error if it is unknown. */
+internal inline fun <reified T : Enum<T>> Parameters.enumOrError(name: String, errors: MutableList<String>): T? {
+    val text = this[name] ?: return null
+    val value = enumValues<T>().find { it.name.equals(text, ignoreCase = true) }
+    if (value == null) {
+        errors.add("$name must be one of ${enumValues<T>().toList()}")
+    }
+    return value
+}
+```
+
+- `internal` → alleen code in dit project kan ze gebruiken.
+- `<reified T : Any>` → de functie werkt voor elk soort formulier. Dit is **gevorderd** Kotlin; onthoud vooral wat de functie doet.
 - `suspend fun` → een functie die even kan **wachten** (hier op het inlezen van de JSON) zonder de hele server te blokkeren. Dat hoort bij **coroutines** in Kotlin.
-- `try { ... } catch (e: BadRequestException) { null }` → **probeer** de JSON in te lezen. Gaat het fout met een `BadRequestException`, geef dan `null` terug.
+- `try { ... } catch (...) { null }` → **probeer** de JSON in te lezen. Is hij kapot, of is het geen JSON, geef dan `null` terug.
 - **Waarom zelf opvangen?** In `StatusPages.kt` staat dat elke fout die niemand opvangt een **500** wordt ("de server is kapot"). Kapotte JSON is een fout van de **gebruiker**, en dat hoort een **400** te zijn.
 - `this[name] ?: return null` → is het filter niet meegegeven, stop dan meteen en geef `null` terug.
 
@@ -891,25 +1035,26 @@ Dezelfde stappen als POST, met twee verschillen:
 **Pad:** `src/main/kotlin/Routing.kt`
 
 ```kotlin
-fun Application.configureRouting() {
-    routing {
-        carRoutes(CarRepository())
-        scooterRoutes(ScooterRepository())
-        motorcycleRoutes(MotorcycleRepository())
-        get("/") {
-            call.respondText("Hello, World!")
-        }
-        ...
-    }
+val carRepository = CarRepository(database)
+...
+routing {
+    accountRoutes(users, passwords, tokens)
+    carRoutes(carRepository)
+    scooterRoutes(scooterRepository)
+    motorcycleRoutes(motorcycleRepository)
+    priceIndicationRoutes(scooterRepository, carRepository, motorcycleRepository)
+    ...
 }
 ```
 
-- `carRoutes(CarRepository())` → maak **één** magazijn en open het autoloket. Zolang de server draait, gebruikt het loket steeds hetzelfde magazijn.
+> Dit is een stukje uit `configureRoutes(...)`. De volledige code staat in het project.
+
+- `CarRepository(database)` → er is **één** automagazijn. Het autoloket en de prijsindicatie gebruiken hetzelfde.
 - De server roept `configureRouting()` aan bij het opstarten. Dat staat in `application.yaml`.
 
 ---
 
-### 5.10 `CarTest.kt` – de 3 unittests
+### 5.10 `CarTest.kt` – de 6 unittests
 
 **Pad:** `src/test/kotlin/CarTest.kt`
 
@@ -917,10 +1062,14 @@ fun Application.configureRouting() {
 package nl.vlugverkoop
 
 import nl.vlugverkoop.model.Car
+import java.time.Year
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/**
+ * Unit tests for the validation rules and the estimated value of [Car].
+ */
 class CarTest {
 
     /** Creates a valid car. Change one value to test one rule. */
@@ -952,6 +1101,40 @@ class CarTest {
         assertEquals(listOf("doors must be between 2 and 7"), car(doors = 1).validate())
         assertEquals(listOf("doors must be between 2 and 7"), car(doors = 8).validate())
     }
+
+    @Test
+    fun `brand, model, mileage, year and doors rules hold at their limits`() {
+        val currentYear = Year.now().value
+        val yearError = listOf("year must be between 1950 and $currentYear")
+
+        assertEquals(listOf("brand is required"), car(brand = "  ").validate())
+        assertEquals(listOf("model is required"), car(model = "").validate())
+        assertEquals(listOf("mileage cannot be negative"), car(mileage = -1).validate())
+        assertEquals(yearError, car(year = 1949).validate())
+        assertEquals(yearError, car(year = currentYear + 1).validate())
+
+        assertTrue(car(mileage = 0).validate().isEmpty())
+        assertTrue(car(year = 1950).validate().isEmpty())
+        assertTrue(car(year = currentYear).validate().isEmpty())
+        assertTrue(car(doors = 2).validate().isEmpty())
+        assertTrue(car(doors = 7).validate().isEmpty())
+    }
+
+    @Test
+    fun `estimated value goes down with age, mileage and few doors`() {
+        val tesla = car(year = 2022, price = 34900.0, mileage = 48000, doors = 4)
+        val peugeot = car(year = 2015, price = 6950.0, mileage = 135000, doors = 3)
+
+        assertEquals(23732.0, tesla.estimatedValue(currentYear = 2026))
+        assertEquals(1056.4, peugeot.estimatedValue(currentYear = 2026))
+    }
+
+    @Test
+    fun `estimated value of a very expensive car is not cut off`() {
+        val expensive = car(year = 2026, price = 30_000_000.0, mileage = 0)
+
+        assertEquals(30_000_000.0, expensive.estimatedValue(currentYear = 2026))
+    }
 }
 ```
 
@@ -970,10 +1153,13 @@ class CarTest {
 | 1 | `valid car has no validation errors` | **happy flow** | Een goede auto geeft een lege lijst |
 | 2 | `car with a price of zero is rejected` | foutgeval | Prijs 0 → precies één fout |
 | 3 | `car with too few or too many doors is rejected` | foutgeval + **grenswaarden** | 1 deur (net te weinig) en 8 deuren (net te veel) worden allebei geweigerd |
+| 4 | `brand, model, mileage, year and doors rules hold at their limits` | **grenswaarden** | Lege naam, negatieve km-stand, en de grenzen van bouwjaar en deuren |
+| 5 | `estimated value goes down with age, mileage and few doors` | berekening | De geschatte waarde klopt voor twee voorbeelden |
+| 6 | `estimated value of a very expensive car is not cut off` | **grenswaarde** | Ook bij 30 miljoen euro klopt de waarde |
 
 ---
 
-### 5.11 `CarRoutesTest.kt` – de 2 integratietesten
+### 5.11 `CarRoutesTest.kt` – de 3 integratietesten
 
 **Pad:** `src/test/kotlin/CarRoutesTest.kt`
 
@@ -984,7 +1170,7 @@ class CarRoutesTest {
         const val SEEDED = 6
 
         const val VALID_BODY = """
-            {"brand":"Audi","model":"A3","year":2019,"price":17500.0,"mileage":60000,"doors":5}
+            {"brand":" Audi ","model":"A3","year":2019,"price":17500.0,"mileage":60000,"doors":5}
         """
 
         const val INVALID_BODY = """
@@ -994,15 +1180,24 @@ class CarRoutesTest {
 
     @Test
     fun `GET returns and filters cars, and POST only stores valid ones`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
         // GET alles, GET met filter, POST goed, POST fout
         ...
     }
 
     @Test
     fun `PUT replaces and DELETE removes a car, both giving 404 for an unknown id`() = testApplication {
-        configure()
+        configureTestApp()
+        val client = authorizedClient()
         // PUT goed, PUT onbekend, DELETE goed, DELETE onbekend
+        ...
+    }
+
+    @Test
+    fun `every filter works on its own and combined, and invalid filters give 400`() = testApplication {
+        configureTestApp()
+        // elk filter apart, samen, en met een foute waarde
         ...
     }
 }
@@ -1017,7 +1212,8 @@ class CarRoutesTest {
 | Code | Betekenis |
 |---|---|
 | `testApplication { ... }` | Start een **testserver in het geheugen**. De echte server hoeft niet aan te staan. |
-| `configure()` | Laad `application.yaml`, zodat de testserver precies zo is ingesteld als de echte |
+| `configureTestApp()` | Zet de testserver klaar met een eigen database in het geheugen |
+| `authorizedClient()` | Een nep-app die al is ingelogd; nodig voor POST, PUT en DELETE |
 | `client.get("/cars")` | Een nep-app stuurt een verzoek |
 | `client.post("/cars") { contentType(...); setBody(...) }` | Stuur JSON mee |
 | `Json.decodeFromString<List<CarResponse>>(...)` | Zet de JSON-tekst om naar Kotlin-objecten |
@@ -1040,9 +1236,16 @@ class CarRoutesTest {
 4. `DELETE /cars/1` → 204, en auto 1 is echt weg (5 auto's over)
 5. `DELETE /cars/99` → 404
 
-> Elke test start een **nieuwe** testserver met een **vers magazijn**. Daarom begint test 2 weer met 6 auto's, ook al heeft test 1 er een toegevoegd.
+**Test 3 – Filters:**
 
-**Waarom 2 grote tests en niet 1 per endpoint?** Dezelfde opzet als Abram: samen raken ze alle vier de CRUD-soorten (Create, Read, Update, Delete), en per persoon zijn er 2 integratietesten afgesproken.
+1. Zoeken op merk, model of allebei; hoofdletters maken niet uit
+2. De grens zelf telt mee: `maxPrice=14500` geeft ook de Golf van 14500
+3. Twee filters samen: een auto moet bij allebei passen
+4. `maxMileage=far&doors=many` → 400 met **beide** redenen
+
+> Elke test start een **nieuwe** testserver met een **eigen database**. Daarom begint test 2 weer met 6 auto's, ook al heeft test 1 er een toegevoegd.
+
+**Waarom een paar grote tests en niet 1 per endpoint?** Dezelfde opzet als bij de motor en de scooter: samen raken ze alle vier de CRUD-soorten (Create, Read, Update, Delete).
 
 ---
 
@@ -1059,6 +1262,7 @@ GET http://127.0.0.1:8080/cars/2
 
 ### Create a car with wrong data (400 with errors)
 POST http://127.0.0.1:8080/cars
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -1073,9 +1277,10 @@ Content-Type: application/json
 
 - Een bestand voor de **HTTP-client van IntelliJ**. Hiermee stuur je verzoeken naar je **draaiende** server.
 - `###` → begin van een nieuw verzoek, met een titel.
+- `Authorization: Bearer {{token}}` → je inlogbewijs. Het inlogverzoek bovenaan `requests.http` vult `{{token}}` in.
 - Na een lege regel volgt de JSON.
 
-**Gebruiken:** start de server, open `requests.http` en klik op de groene ▶ naast een verzoek. Onderaan zie je het antwoord.
+**Gebruiken:** start de server (zie de [README](README.md#1-run-the-server) voor `JWT_SECRET`), open `requests.http`, voer eerst het inlogverzoek uit en klik op de groene ▶ naast een verzoek. Onderaan zie je het antwoord.
 
 > Een browser kan alleen **GET**. Voor POST, PUT en DELETE heb je dit bestand nodig (of curl in de Opdrachtprompt).
 
@@ -1089,7 +1294,9 @@ Content-Type: application/json
 | **201** | Created | Gelukt, iets nieuws aangemaakt | POST met goede gegevens |
 | **204** | No Content | Gelukt, niets terug te sturen | DELETE |
 | **400** | Bad Request | Foute invoer van de gebruiker | foute regels, kapotte JSON, id of filter geen getal |
+| **401** | Unauthorized | Niet ingelogd | POST, PUT of DELETE zonder geldig token |
 | **404** | Not Found | Bestaat niet | GET, PUT of DELETE op een onbekend id |
+| **409** | Conflict | Kan nu niet | PUT of DELETE op een auto die bij een advertentie hoort |
 | **500** | Internal Server Error | Er ging iets mis in de server | als een fout door niemand wordt opgevangen |
 
 Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout van de server**.
@@ -1106,7 +1313,7 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | **Eerst valideren, dan opslaan** | Een foute auto komt nooit in het magazijn. |
 | **Vaste getallen in een `companion object`** | Geen magic numbers: `MAX_DOORS` zegt wat 7 betekent. |
 | **Aparte Request- en Response-DTO's** | De app krijgt alleen wat hij nodig heeft, en kan zelf geen id of listingFee opgeven. |
-| **Repository pattern** | Later komt er een database voor in de plaats, en dan hoeft alleen de repository te veranderen. |
+| **Repository pattern** | De lijst in het geheugen is vervangen door een database, en de rest van de code hoefde bijna niet te veranderen. |
 | **Repository wordt meegegeven aan de routes** | **Dependency Injection**: makkelijker te testen en te vervangen. |
 | **Fout zelf opvangen (400 in plaats van 500)** | Een fout van de gebruiker is geen serverfout. |
 | **Dezelfde foutteksten en statuscodes als motor en scooter** | De app kan alle voertuigen op dezelfde manier behandelen. |
@@ -1127,6 +1334,7 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 9. **Car op hetzelfde niveau gebracht als de scooter:** `Validatable` + `validate()`, filters, `GET /{id}`, `PUT`, 400 met `ValidationErrorResponse`, en 6 auto's.
 10. **Tests geschreven:** 3 unittests (`CarTest`) en 2 integratietesten (`CarRoutesTest`). Alle 16 tests van het project slagen.
 11. **`CAR-UITLEG.md`** en dit leerdocument geschreven.
+12. **Later in het team toegevoegd:** `estimatedValue()`, de database, inloggen, advertenties en de Android-app.
 
 ---
 
@@ -1163,10 +1371,9 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 
 | Punt | Uitleg |
 |---|---|
-| **Database** | Nu staat alles in het geheugen. Later komt er H2 met Exposed (zit al in het project). |
-| **Eigen nummers** | Auto 1, motor 1 en scooter 1 hebben nu hetzelfde nummer. Met een database krijgt elk voertuig een eigen nummer. |
-| **Eén adres voor alle voertuigen** | Volgens het plan wordt het `GET /vehicles?type=CAR`. |
 | **Advertentiekosten** | Met het team bespreken of `calculateListingFee` blijft, omdat het brandbook "geen verborgen kosten" belooft. |
+
+**Inmiddels klaar:** de database (H2 met Exposed), één adres voor alle voertuigen (`GET /listings?type=CAR`) en een uniek nummer voor elke advertentie.
 
 ---
 
@@ -1189,7 +1396,7 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | `@Serializable` | boven een data class | Kan automatisch naar en van JSON |
 | `companion object` | `companion object { ... }` | Dingen die bij de klasse horen, niet bij één object |
 | `const val` | `const val MAX_DOORS = 7` | Vaste waarde met een naam |
-| `private` | `private val cars` | Alleen deze klasse/dit bestand kan erbij (encapsulatie) |
+| `private` | `private val database` | Alleen deze klasse/dit bestand kan erbij (encapsulatie) |
 | `fun` | `fun getById(id: Int): Car?` | Een functie |
 | `= ...` functie | `fun x(): Double = 9.95` | Functie van één regel |
 | extension function | `fun Car.toResponse()` | Een functie aan een bestaande klasse vastplakken |
@@ -1212,9 +1419,6 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | `.find { }` | | Eerste element dat klopt, anders `null` |
 | `.first { }` | | Eerste element dat klopt, anders een fout |
 | `.none { }` | | `true` als **geen enkel** element klopt |
-| `.removeIf { }` | | Verwijder wat klopt; `true` als er iets verwijderd is |
-| `.indexOfFirst { }` | | Plek van het eerste element dat klopt, of `-1` |
-| `.maxOfOrNull { }` | | Hoogste waarde, of `null` bij een lege lijst |
 | `.isBlank()` / `.trim()` | | Leeg of alleen spaties / spaties aan de randen weghalen |
 
 **Ktor-begrippen:**
@@ -1240,11 +1444,11 @@ Ezelsbruggetje: **2xx = gelukt**, **4xx = fout van de gebruiker**, **5xx = fout 
 | **Overerving** | Een klasse neemt alles over van een andere | `Car : Vehicle` |
 | **Abstractie** | Alleen het belangrijke vastleggen, de details later | `abstract class Vehicle` |
 | **Polymorfisme** | Dezelfde functie werkt per klasse anders | `calculateListingFee()` |
-| **Encapsulatie** | Gegevens afschermen | `private val cars` |
+| **Encapsulatie** | Gegevens afschermen | `private val database` |
 | **Interface** | Een afspraak over welke functies er zijn | `Validatable` |
 | **DTO** | Verpakking tussen server en app | `CarResponse`, `CreateCarRequest` |
 | **Repository pattern** | Opslag in één klasse | `CarRepository` |
-| **Dependency Injection** | Een onderdeel krijgt wat het nodig heeft van buitenaf | `carRoutes(CarRepository())` |
+| **Dependency Injection** | Een onderdeel krijgt wat het nodig heeft van buitenaf | `carRoutes(carRepository)` |
 | **Unittest** | Test van één klein stukje | `CarTest` |
 | **Integratietest** | Test van alle onderdelen samen | `CarRoutesTest` |
 
@@ -1264,9 +1468,9 @@ Probeer eerst zelf te antwoorden. De antwoorden staan eronder.
 8. Wat is het verschil tussen `Car` en `CarResponse`?
 9. Waarom staan `id` en `listingFee` niet in `CreateCarRequest`?
 10. Wat doet `.trim()` in `toCar`?
-11. Hoe bepaalt het magazijn het nummer van een nieuwe auto?
+11. Wie bepaalt het nummer van een nieuwe auto, en waarom?
 12. Wat betekent `maxPrice: Double? = null` in `find`?
-13. Waarom geeft `getAll()` `cars.toList()` terug in plaats van `cars`?
+13. Wat gebeurt er bij `POST /cars` zonder in te loggen?
 14. Wat gebeurt er bij `GET /cars?maxPrice=goedkoop`?
 15. Waarom wordt een foute auto nooit opgeslagen bij POST?
 16. Welke statuscode krijg je bij `PUT /cars/99`, en waarom?
@@ -1287,17 +1491,17 @@ Probeer eerst zelf te antwoorden. De antwoorden staan eronder.
 6. Zo ziet de gebruiker **alle fouten tegelijk** en hoeft hij niet steeds opnieuw te proberen.
 7. Een los getal in de code zonder uitleg. Je voorkomt het met een **naam**: `const val MAX_DOORS = 7` in een `companion object`.
 8. `Car` is het **model** voor de server. `CarResponse` is de **verpakking** (DTO) naar de app, met `@Serializable` en `listingFee`.
-9. Het `id` en de `listingFee` bepaalt de **server**, niet de app.
+9. Het `id` bepaalt de **database** en de `listingFee` de **server**, niet de app.
 10. Het haalt **spaties** aan het begin en eind weg: `"  Audi "` wordt `"Audi"`.
-11. **Hoogste nummer + 1** met `nextId()`. Met auto 1 t/m 6 wordt het 7.
+11. De **database**. Zo krijgen twee aanvragen tegelijk nooit hetzelfde nummer.
 12. Het filter mag **niets** (`null`) zijn, en als je het niet meegeeft, is het standaard `null`. Dan filtert `find` er niet op.
-13. Dan krijg je een **kopie**, en kan niemand van buitenaf het magazijn aanpassen (encapsulatie).
+13. Je krijgt **401**. De route staat in `authenticate(AUTH_JWT)`, dus Ktor weigert het verzoek voordat de code van de route wordt uitgevoerd.
 14. `doubleOrError` kan er geen getal van maken. De server antwoordt **400** met `{"errors": ["maxPrice must be a number"]}`.
 15. Omdat eerst `validate()` wordt aangeroepen. Bij fouten stopt de route met `return@post`, **voordat** `repository.add` wordt bereikt.
 16. **404**, omdat auto 99 niet bestaat. Dat wordt gecontroleerd **voordat** de gegevens worden bekeken.
 17. Anders maakt `StatusPages` er een **500** (serverfout) van, terwijl het een fout van de **gebruiker** is. Dat hoort een **400** te zijn.
 18. `?.` = **safe call**: alleen uitvoeren als het niet `null` is. `?:` = **Elvis**: is het `null`, gebruik dan de waarde rechts.
 19. Een **unittest** test alleen de klasse `Car`, zonder server. Een **integratietest** start een testserver en test loket, magazijn, model en verpakking **samen**.
-20. Elke test start een **nieuwe testserver** met een **vers magazijn**.
+20. Elke test start een **nieuwe testserver** met een **eigen database**.
 21. Een onderdeel krijgt wat het nodig heeft **van buitenaf mee**, in plaats van het zelf te maken. In de auto-code: `carRoutes(repository: CarRepository)` krijgt het magazijn mee vanuit `Routing.kt`.
 22. **Pullen** (Ctrl + T in IntelliJ), zodat je de nieuwste code van het team hebt en conflicten voorkomt.
