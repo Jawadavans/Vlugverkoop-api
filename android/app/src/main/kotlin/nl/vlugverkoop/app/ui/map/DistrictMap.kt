@@ -21,7 +21,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import nl.vlugverkoop.app.R
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapView
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory

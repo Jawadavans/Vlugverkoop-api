@@ -6,7 +6,6 @@ import nl.vlugverkoop.model.ListingStatus
 import nl.vlugverkoop.model.Motorcycle
 import nl.vlugverkoop.model.MotorcycleStyle
 import nl.vlugverkoop.model.Scooter
-import nl.vlugverkoop.model.VehicleType
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
